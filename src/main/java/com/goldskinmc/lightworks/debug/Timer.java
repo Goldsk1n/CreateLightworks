@@ -17,6 +17,8 @@ public enum Timer {
     LDL_LIGHT_AT_POS,
     /** Mixing and drawing the coloured light, once a frame. */
     TINT,
+    /** The part of that spent on the mix of dyed lights' colours. */
+    TINT_MIX,
     /** Searchlight, Floodlight and Headlight renderers in the world, once a frame each unless something skips them. */
     LIGHT_RENDER;
 

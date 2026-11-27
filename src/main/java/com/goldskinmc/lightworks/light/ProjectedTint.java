@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
@@ -25,12 +26,14 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
@@ -142,55 +145,50 @@ public final class ProjectedTint {
      * thin line. Drawing them nearer the camera instead put a strip of a face that goes behind a nearer block over that
      * block's edge, a bright line too; at a share small enough to hide that, the spot went out again.
      */
-    private static final RenderType TINT = RenderType.create("lightworks_tint", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 4096, false, false, RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("lightworks_multiply", () -> {
-                        RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ZERO);
-                    }, () -> {
-                        RenderSystem.disableBlend();
-                        RenderSystem.defaultBlendFunc();
-                    }))
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .setOutputState(MainTarget.OUTPUT)
-                    .createCompositeState(false));
+    private static final RenderType TINT = layer("lightworks_tint", GlStateManager.SourceFactor.DST_COLOR,
+            GlStateManager.DestFactor.ZERO, false);
+    /** The same for the mix kept on the graphics card while only still lights are in it ({@link #mixBuffer}). */
+    private static final RenderType TINT_STILL = layer("lightworks_tint_still", GlStateManager.SourceFactor.DST_COLOR,
+            GlStateManager.DestFactor.ZERO, true);
 
     /** Adds to what is drawn in proportion to it, like light falling on a surface. */
-    private static final RenderType SPOT = RenderType.create("lightworks_spot", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 4096, false, false, RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("lightworks_brighten", () -> {
-                        RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ONE);
-                    }, () -> {
-                        RenderSystem.disableBlend();
-                        RenderSystem.defaultBlendFunc();
-                    }))
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .setOutputState(MainTarget.OUTPUT)
-                    .createCompositeState(false));
-
+    private static final RenderType SPOT = layer("lightworks_spot", GlStateManager.SourceFactor.DST_COLOR,
+            GlStateManager.DestFactor.ONE, false);
     /** Adds to what is drawn, whatever it is. */
-    private static final RenderType DIRECT = RenderType.create("lightworks_direct", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 4096, false, false, RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("lightworks_direct_add", () -> {
-                        RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
-                    }, () -> {
-                        RenderSystem.disableBlend();
-                        RenderSystem.defaultBlendFunc();
-                    }))
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .setOutputState(MainTarget.OUTPUT)
-                    .createCompositeState(false));
+    private static final RenderType DIRECT = layer("lightworks_direct", GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ONE, false);
+    /**
+     * The same for a still light's faces, drawn from a buffer kept on the graphics card ({@link #stillSpot}): the card
+     * leaves out the faces turned away from the camera, which a moving light's are left out of while they are written.
+     */
+    private static final RenderType SPOT_STILL = layer("lightworks_spot_still", GlStateManager.SourceFactor.DST_COLOR,
+            GlStateManager.DestFactor.ONE, true);
+    private static final RenderType DIRECT_STILL = layer("lightworks_direct_still", GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ONE, true);
+    /** The largest share of a spot's light a face takes by the way it faces ({@link #wallShare}): kept colours stay under 1. */
+    private static final float MOST_WALL_SHARE = Math.max(1, Math.max(NORTH_SOUTH_SPOT, EAST_WEST_SPOT));
+    /** Still tints holding buffers on the graphics card, released once they no longer draw. */
+    private static final Set<ProjectedTint> STILL = new HashSet<>();
+
+    /** A layer on the faces, blended as {@code source} and {@code destination} say; {@code cull} for kept buffers. */
+    private static RenderType layer(String name, GlStateManager.SourceFactor source, GlStateManager.DestFactor destination,
+            boolean cull) {
+        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+                        .setTransparencyState(new RenderStateShard.TransparencyStateShard(name + "_blend", () -> {
+                            RenderSystem.enableBlend();
+                            RenderSystem.blendFunc(source, destination);
+                        }, () -> {
+                            RenderSystem.disableBlend();
+                            RenderSystem.defaultBlendFunc();
+                        }))
+                        .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                        .setCullState(cull ? RenderStateShard.CULL : RenderStateShard.NO_CULL)
+                        .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
+                        .setOutputState(MainTarget.OUTPUT)
+                        .createCompositeState(false));
+    }
 
     /**
      * Whether a beam's lens sees a block, per side, while one beam finds its faces: the colour and the spot ask about
@@ -206,6 +204,23 @@ public final class ProjectedTint {
     /** Per mixed face: its corners' x, y, z and sums of red, green, blue and strength. */
     private static float[] mixedPlaces = new float[0];
     private static float[] mixedLight = new float[0];
+    private static byte[] mixedSides = new byte[0];
+    /**
+     * The mix as last drawn from still lights in the world only, kept on the graphics card with its corners from
+     * {@link #mixOriginX}: built again when one of those lights changes or comes or goes, or its strength moves. While a
+     * moving light or one on a vehicle is in the mix, the mix is written every frame as before, so where it crosses a
+     * still light's colour the two still add up as light.
+     */
+    @Nullable
+    private static VertexBuffer mixBuffer;
+    private static final List<ProjectedTint> MIX_TINTS = new ArrayList<>();
+    private static final it.unimi.dsi.fastutil.floats.FloatArrayList MIX_AMOUNTS = new it.unimi.dsi.fastutil.floats.FloatArrayList();
+    private static final it.unimi.dsi.fastutil.longs.LongArrayList MIX_VERSIONS = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    private static double mixOriginX;
+    private static double mixOriginY;
+    private static double mixOriginZ;
+    /** How far a light's strength may move before the kept mix is built again: under a step of the colour's 255. */
+    private static final float MIX_AMOUNT_STEP = 1 / 512f;
 
     static {
         for (int side = 0; side < SEEN_BY_BEAM.length; side++) {
@@ -265,6 +280,19 @@ public final class ProjectedTint {
     private boolean standsIn;
     /** The colour's brightest channel, 0 to 1: a dark dye gives a faint spot. */
     private float dyeLevel = 1;
+    /**
+     * A still light's spot as drawn, its light at full strength in the vertices' colours, kept on the graphics card and
+     * built again only when its faces or colour change; how strong it is this frame goes in as the shader's colour. Written
+     * afresh every frame, the faces of ten Floodlights took a quarter of a player's frame (spark, Nov 27). Null until drawn,
+     * and for a moving light, whose faces are lit again every frame.
+     */
+    @Nullable
+    private VertexBuffer stillSpot;
+    @Nullable
+    private VertexBuffer stillDirect;
+    private boolean stillStale = true;
+    /** Counts changes to the faces or colour, so the kept mix knows when to be built again. */
+    private long version;
     /** Client game time after which this tint stops drawing unless refreshed; MAX for owned tints. */
     private long expires = Long.MAX_VALUE;
 
@@ -672,6 +700,8 @@ public final class ProjectedTint {
         red = r / max;
         green = g / max;
         blue = b / max;
+        stillStale = true;
+        version++;
         strength = brightness;
         skyExposure = level.getBrightness(LightLayer.SKY, BlockPos.containing(at)) / 15f;
         if (faces > 0) {
@@ -687,6 +717,8 @@ public final class ProjectedTint {
      */
     private boolean project(Level level, LongOpenHashSet blocks, List<Region> regions, List<Source> sources, int maxFaces) {
         faces = 0;
+        stillStale = true;
+        version++;
         BlockPos anchor = BlockPos.containing(sources.get(0).position());
         originX = anchor.getX();
         originY = anchor.getY();
@@ -894,16 +926,24 @@ public final class ProjectedTint {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            return;
+        }
+        if (ACTIVE.isEmpty()) {
+            releaseKept();
             return;
         }
         // Moving lamps' tints run out here, drawn or not: they piled up while nothing drew them
         Level level = Minecraft.getInstance().level;
         long now = level == null ? 0 : level.getGameTime();
         ACTIVE.removeIf(tint -> now > tint.expires);
+        if (!LightworksClientConfig.colouredLight() || !ClientSafety.works(ClientSafety.LAYERS)) {
+            releaseKept();
+            return;
+        }
         // Shader packs replace the blending, which would turn the tint into glaring patches; under one the late pass may
         // draw it on the finished picture instead (LateBeams)
-        if (!LightworksClientConfig.colouredLight() || !ClientSafety.works(ClientSafety.LAYERS) || LateBeams.capturing()) {
+        if (LateBeams.capturing()) {
             return;
         }
         drawSafely(event.getCamera().getPosition(), event.getPoseStack(),
@@ -935,43 +975,220 @@ public final class ProjectedTint {
                 tint.frameShown = tint.prepare(camera, partialTick);
             }
             ClientBeam.relightMoving(partialTick);
-            int mixed = 0;
-            for (Long2IntOpenHashMap sideFaces : MIXED_FACES) {
-                sideFaces.clear();
-            }
+            long mixStart = Timer.start();
+            List<ProjectedTint> mixing = new ArrayList<>();
+            it.unimi.dsi.fastutil.floats.FloatArrayList amounts = new it.unimi.dsi.fastutil.floats.FloatArrayList();
+            boolean keep = true;
             for (ProjectedTint tint : ACTIVE) {
                 float amount = STRENGTH * tint.strength * (1 - DAY_FADE * day * tint.skyExposure);
                 if (amount > 0.01f && !tint.brightens && tint.frameShown) {
-                    mixed = tint.addToMix(amount, mixed);
+                    mixing.add(tint);
+                    amounts.add(amount);
+                    keep &= tint.still() && tint.vehicle == null;
                 }
             }
-            int mixedFaces = mixed;
-            drawNow(TINT, out -> drawMix(out, pose, mixedFaces));
+            if (keep) {
+                if (!mixKept(mixing, amounts)) {
+                    keepMix(mixing, amounts);
+                }
+                drawKeptMix(pose, camera);
+            } else {
+                clearMixFaces();
+                int mixed = 0;
+                for (int t = 0; t < mixing.size(); t++) {
+                    ProjectedTint tint = mixing.get(t);
+                    mixed = tint.addToMix(amounts.getFloat(t), mixed, tint.framePose, true);
+                }
+                int mixedFaces = mixed;
+                drawNow(TINT, out -> drawMix(out, pose, mixedFaces));
+            }
+            Timer.TINT_MIX.stop(mixStart);
+            releaseStill();
+            for (ProjectedTint tint : ACTIVE) {
+                if (tint.brightens && tint.frameShown && tint.still() && tint.stillStale) {
+                    tint.buildStill();
+                }
+            }
             drawNow(SPOT, spots -> {
                 for (ProjectedTint tint : ACTIVE) {
-                    float amount = SPOT_STRENGTH * tint.dyeLevel * tint.strength * (1 - DAY_FADE * day * tint.skyExposure);
-                    if (amount > 0.01f && tint.brightens && tint.frameShown) {
+                    float amount = tint.spotAmount(day);
+                    if (!tint.still() && amount > 0.01f && tint.brightens && tint.frameShown) {
                         tint.drawSpot(spots, pose, amount, true);
-                        // Not by day: there is no darkness for it to light
-                        float standIn = SPOT_STRENGTH * tint.dyeLevel * tint.strength * (1 - day * tint.skyExposure);
+                        float standIn = tint.standInAmount(day);
                         if (tint.standsIn && standIn > 0.01f) {
                             tint.drawSpot(spots, pose, standIn, true);
                         }
                     }
                 }
             });
+            drawStill(SPOT_STILL, pose, tint -> tint.stillSpot, tint -> tint.spotAmount(day), 0.01f);
+            drawStill(SPOT_STILL, pose, tint -> tint.standsIn ? tint.stillSpot : null, tint -> tint.standInAmount(day), 0.01f);
             drawNow(DIRECT, direct -> {
                 for (ProjectedTint tint : ACTIVE) {
-                    float amount = DIRECT_STRENGTH * tint.dyeLevel * tint.strength * (1 - DAY_FADE * day * tint.skyExposure);
-                    if (amount > 0.002f && tint.brightens && tint.frameShown) {
+                    float amount = tint.directAmount(day);
+                    if (!tint.still() && amount > 0.002f && tint.brightens && tint.frameShown) {
                         tint.drawSpot(direct, pose, amount, false);
                     }
                 }
             });
+            drawStill(DIRECT_STILL, pose, tint -> tint.stillDirect, tint -> tint.directAmount(day), 0.002f);
         } finally {
             poseStack.popPose();
         }
         Timer.TINT.stop(start);
+    }
+
+    private float spotAmount(float day) {
+        return SPOT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
+    }
+
+    /** Not by day: there is no darkness for a stand-in spot to light. */
+    private float standInAmount(float day) {
+        return SPOT_STRENGTH * dyeLevel * strength * (1 - day * skyExposure);
+    }
+
+    private float directAmount(float day) {
+        return DIRECT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
+    }
+
+    /**
+     * For debugging: writes every layer every frame, as before still lights' layers were kept on the graphics card, to
+     * compare cost and looks (JVM property {@code lightworks.paintEveryFrame}).
+     */
+    public static volatile boolean writeEveryFrame = Boolean.getBoolean("lightworks.paintEveryFrame");
+
+    /** A spot whose faces keep their light from frame to frame: a fixed light's, also on a vehicle. */
+    private boolean still() {
+        return liveShape == null && !writeEveryFrame;
+    }
+
+    /** Writes this still spot's faces into its two buffers at full strength, the wall shares in for the brightening one. */
+    private void buildStill() {
+        stillSpot = upload(stillSpot, true);
+        stillDirect = upload(stillDirect, false);
+        stillStale = false;
+        if (stillSpot != null || stillDirect != null) {
+            STILL.add(this);
+        }
+    }
+
+    @Nullable
+    private VertexBuffer upload(@Nullable VertexBuffer buffer, boolean evenWalls) {
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int row = GRID + 1;
+        for (int f = 0; f < faces; f++) {
+            int base = f * FLOATS_PER_FACE;
+            int side = faceSides[f] % Direction.values().length;
+            float light = evenWalls ? wallShare(side) / MOST_WALL_SHARE : 1;
+            // Counter-clockwise seen from outside, so the card leaves a face out from behind
+            boolean flip = flipped(side);
+            if (faceEven[f]) {
+                stillQuad(builder, base, base + GRID * row * 4, base + (GRID * row + GRID) * 4, base + GRID * 4, light, flip);
+                continue;
+            }
+            for (int a = 0; a < GRID; a++) {
+                for (int b = 0; b < GRID; b++) {
+                    stillQuad(builder, base + (a * row + b) * 4, base + ((a + 1) * row + b) * 4,
+                            base + ((a + 1) * row + b + 1) * 4, base + (a * row + b + 1) * 4, light, flip);
+                }
+            }
+        }
+        MeshData mesh = builder.build();
+        if (mesh == null) {
+            if (buffer != null) {
+                buffer.close();
+            }
+            return null;
+        }
+        if (buffer == null) {
+            buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        }
+        buffer.bind();
+        buffer.upload(mesh);
+        VertexBuffer.unbind();
+        return buffer;
+    }
+
+    private void stillQuad(VertexConsumer out, int c0, int c1, int c2, int c3, float light, boolean flip) {
+        stillCorner(out, c0, light);
+        stillCorner(out, flip ? c3 : c1, light);
+        stillCorner(out, c2, light);
+        stillCorner(out, flip ? c1 : c3, light);
+    }
+
+    private void stillCorner(VertexConsumer out, int i, float light) {
+        float k = light * corners[i + 3];
+        out.addVertex(corners[i], corners[i + 1], corners[i + 2]).setColor(k * red, k * green, k * blue, 1f);
+    }
+
+    /**
+     * Draws the still spots' buffers in one layer, each as strong as {@code amount} gives for this frame: the shader's
+     * colour multiplies the kept one, which holds the wall shares over {@link #MOST_WALL_SHARE}.
+     */
+    private static void drawStill(RenderType type, Matrix4f pose,
+            java.util.function.Function<ProjectedTint, @Nullable VertexBuffer> layer,
+            java.util.function.ToDoubleFunction<ProjectedTint> amount, float least) {
+        boolean set = false;
+        try {
+            for (ProjectedTint tint : ACTIVE) {
+                VertexBuffer buffer = tint.still() && tint.brightens && tint.frameShown && !tint.stillStale
+                        ? layer.apply(tint) : null;
+                float strength = (float) amount.applyAsDouble(tint);
+                if (buffer == null || strength <= least) {
+                    continue;
+                }
+                if (!set) {
+                    type.setupRenderState();
+                    set = true;
+                }
+                float colour = strength * (type == SPOT_STILL ? MOST_WALL_SHARE : 1);
+                RenderSystem.setShaderColor(colour, colour, colour, 1);
+                ShaderInstance shader = RenderSystem.getShader();
+                buffer.bind();
+                buffer.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose).mul(tint.framePose),
+                        RenderSystem.getProjectionMatrix(), shader);
+            }
+        } finally {
+            if (set) {
+                VertexBuffer.unbind();
+                RenderSystem.setShaderColor(1, 1, 1, 1);
+                type.clearRenderState();
+            }
+        }
+    }
+
+    /** Frees every buffer kept on the graphics card, while nothing is drawn: they are built again when needed. */
+    private static void releaseKept() {
+        if (!STILL.isEmpty()) {
+            STILL.forEach(ProjectedTint::closeStill);
+            STILL.clear();
+        }
+        if (mixBuffer != null || !MIX_TINTS.isEmpty()) {
+            closeMix();
+        }
+    }
+
+    /** Frees the buffers of still tints that no longer draw, or now move. */
+    private static void releaseStill() {
+        STILL.removeIf(tint -> {
+            if (ACTIVE.contains(tint) && tint.still()) {
+                return false;
+            }
+            tint.closeStill();
+            return true;
+        });
+    }
+
+    private void closeStill() {
+        if (stillSpot != null) {
+            stillSpot.close();
+            stillSpot = null;
+        }
+        if (stillDirect != null) {
+            stillDirect.close();
+            stillDirect = null;
+        }
+        stillStale = true;
     }
 
     /**
@@ -988,11 +1205,14 @@ public final class ProjectedTint {
         }
     }
 
-    /** Adds this light to the faces it reaches that face the camera; gives how many faces are in the mix now. */
-    private int addToMix(float amount, int mixed) {
+    /**
+     * Adds this light to the faces it reaches, with their corners placed by {@code placing}; {@code onlySeen}, only those
+     * that face the camera. Gives how many faces are in the mix now.
+     */
+    private int addToMix(float amount, int mixed, Matrix4f placing, boolean onlySeen) {
         org.joml.Vector3f place3 = new org.joml.Vector3f();
         for (int f = 0; f < faces; f++) {
-            if (!facesCamera(f)) {
+            if (onlySeen && !facesCamera(f)) {
                 continue;
             }
             Long2IntOpenHashMap sideFaces = MIXED_FACES[faceSides[f]];
@@ -1005,13 +1225,15 @@ public final class ProjectedTint {
                     int size = Math.max(FLOATS_PER_FACE * 64, mixedLight.length * 2);
                     mixedLight = Arrays.copyOf(mixedLight, size);
                     mixedPlaces = Arrays.copyOf(mixedPlaces, size);
+                    mixedSides = Arrays.copyOf(mixedSides, size / FLOATS_PER_FACE);
                 }
+                mixedSides[place] = faceSides[f];
                 int to = place * FLOATS_PER_FACE;
                 Arrays.fill(mixedLight, to, to + FLOATS_PER_FACE, 0);
-                // From the camera, worked out in double: faces of several lights share this array
+                // From the camera or the kept mix's origin: faces of several lights share this array
                 for (int c = 0; c < CORNERS_PER_FACE; c++) {
                     int at = from + c * 4;
-                    framePose.transformPosition(corners[at], corners[at + 1], corners[at + 2], place3);
+                    placing.transformPosition(corners[at], corners[at + 1], corners[at + 2], place3);
                     mixedPlaces[to + c * 4] = place3.x;
                     mixedPlaces[to + c * 4 + 1] = place3.y;
                     mixedPlaces[to + c * 4 + 2] = place3.z;
@@ -1090,22 +1312,118 @@ public final class ProjectedTint {
         int row = GRID + 1;
         for (int f = 0; f < mixed; f++) {
             int base = f * FLOATS_PER_FACE;
+            boolean flip = flipped(mixedSides[f] % Direction.values().length);
             if (mixIsEven(base)) {
-                corner(out, pose, base);
-                corner(out, pose, base + GRID * row * 4);
-                corner(out, pose, base + (GRID * row + GRID) * 4);
-                corner(out, pose, base + GRID * 4);
+                mixQuad(out, pose, base, base + GRID * row * 4, base + (GRID * row + GRID) * 4, base + GRID * 4, flip);
                 continue;
             }
             for (int a = 0; a < GRID; a++) {
                 for (int b = 0; b < GRID; b++) {
-                    corner(out, pose, base + (a * row + b) * 4);
-                    corner(out, pose, base + ((a + 1) * row + b) * 4);
-                    corner(out, pose, base + ((a + 1) * row + b + 1) * 4);
-                    corner(out, pose, base + (a * row + b + 1) * 4);
+                    mixQuad(out, pose, base + (a * row + b) * 4, base + ((a + 1) * row + b) * 4,
+                            base + ((a + 1) * row + b + 1) * 4, base + (a * row + b + 1) * 4, flip);
                 }
             }
         }
+    }
+
+    private static void mixQuad(VertexConsumer out, Matrix4f pose, int c0, int c1, int c2, int c3, boolean flip) {
+        corner(out, pose, c0);
+        corner(out, pose, flip ? c3 : c1);
+        corner(out, pose, c2);
+        corner(out, pose, flip ? c1 : c3);
+    }
+
+    private static void clearMixFaces() {
+        for (Long2IntOpenHashMap sideFaces : MIXED_FACES) {
+            sideFaces.clear();
+        }
+    }
+
+    /** Whether the kept mix was built from these lights, unchanged, at about these strengths. */
+    private static boolean mixKept(List<ProjectedTint> mixing, it.unimi.dsi.fastutil.floats.FloatArrayList amounts) {
+        if (MIX_TINTS.size() != mixing.size()) {
+            return false;
+        }
+        for (int t = 0; t < mixing.size(); t++) {
+            ProjectedTint tint = mixing.get(t);
+            if (MIX_TINTS.get(t) != tint || MIX_VERSIONS.getLong(t) != tint.version
+                    || Math.abs(MIX_AMOUNTS.getFloat(t) - amounts.getFloat(t)) > MIX_AMOUNT_STEP) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Mixes these still lights' faces, every one of them, and keeps the result on the graphics card. */
+    private static void keepMix(List<ProjectedTint> mixing, it.unimi.dsi.fastutil.floats.FloatArrayList amounts) {
+        MIX_TINTS.clear();
+        MIX_AMOUNTS.clear();
+        MIX_VERSIONS.clear();
+        clearMixFaces();
+        int mixed = 0;
+        if (!mixing.isEmpty()) {
+            ProjectedTint first = mixing.get(0);
+            mixOriginX = first.originX;
+            mixOriginY = first.originY;
+            mixOriginZ = first.originZ;
+        }
+        for (int t = 0; t < mixing.size(); t++) {
+            ProjectedTint tint = mixing.get(t);
+            Matrix4f place = new Matrix4f().translation((float) (tint.originX - mixOriginX),
+                    (float) (tint.originY - mixOriginY), (float) (tint.originZ - mixOriginZ));
+            mixed = tint.addToMix(amounts.getFloat(t), mixed, place, false);
+            MIX_TINTS.add(tint);
+            MIX_AMOUNTS.add(amounts.getFloat(t));
+            MIX_VERSIONS.add(tint.version);
+        }
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        drawMix(builder, new Matrix4f(), mixed);
+        MeshData mesh = builder.build();
+        if (mesh == null) {
+            closeMix();
+            return;
+        }
+        if (mixBuffer == null) {
+            mixBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        }
+        mixBuffer.bind();
+        mixBuffer.upload(mesh);
+        VertexBuffer.unbind();
+    }
+
+    private static void drawKeptMix(Matrix4f pose, Vec3 camera) {
+        if (mixBuffer == null) {
+            return;
+        }
+        TINT_STILL.setupRenderState();
+        try {
+            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose).translate(
+                    (float) (mixOriginX - camera.x), (float) (mixOriginY - camera.y), (float) (mixOriginZ - camera.z));
+            mixBuffer.bind();
+            mixBuffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+        } finally {
+            VertexBuffer.unbind();
+            TINT_STILL.clearRenderState();
+        }
+    }
+
+    private static void closeMix() {
+        if (mixBuffer != null) {
+            mixBuffer.close();
+            mixBuffer = null;
+        }
+        MIX_TINTS.clear();
+        MIX_AMOUNTS.clear();
+        MIX_VERSIONS.clear();
+    }
+
+    /**
+     * Whether a face's corners, run along its first axis and then its second ({@link #facePoint}), go clockwise seen
+     * from outside: the card leaves out what it sees clockwise, so those go the other way round.
+     */
+    private static boolean flipped(int side) {
+        Direction direction = Direction.values()[side];
+        return direction.getAxisDirection() == Direction.AxisDirection.POSITIVE == (direction.getAxis() == Direction.Axis.Y);
     }
 
     /** True when every corner of a mixed face has the same light: most of a big beam, drawn as one quad. */
@@ -1132,5 +1450,6 @@ public final class ProjectedTint {
     @SubscribeEvent
     public static void onLeaveWorld(ClientPlayerNetworkEvent.LoggingOut event) {
         ACTIVE.clear();
+        releaseKept();
     }
 }

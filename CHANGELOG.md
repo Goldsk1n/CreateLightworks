@@ -5,6 +5,9 @@
 - With Create: Sky, its clouds no longer cover the beams in front of them: the beams are now drawn after the clouds, as
   under shader packs (client config `beamsAfterShaderPack` covers this too). As there, beams also show at full strength
   through water and glass, and a cloud between you and a beam no longer hides it.
+- The lit square and dye colour of lights that stand still cost far less: they are kept on the graphics card and drawn
+  from there, rather than written out again every frame. Ten Floodlights, two of them dyed, took 8.6 ms of every frame
+  on the game's render thread, now 0.25 ms. Moving lights still write theirs every frame, as they move.
 
 ## 1.1.0 (2026-11-26)
 
