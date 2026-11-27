@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- With Create: Sky, its clouds no longer cover the beams in front of them: the beams are now drawn after the clouds, as
+  under shader packs (client config `beamsAfterShaderPack` covers this too). As there, beams also show at full strength
+  through water and glass, and a cloud between you and a beam no longer hides it.
+
 ## 1.1.0 (2026-11-26)
 
 - New: the Flashlight, a brass hand lamp. Right-click switches it on or off, in either hand; it throws a narrow beam

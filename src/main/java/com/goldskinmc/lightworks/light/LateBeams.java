@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -28,6 +29,12 @@ import org.joml.Vector3f;
  * packs leave glass and water in the final depth, which cut beams off behind every pane and under every water surface.
  * The colour layers keep the final depth, as without a pack. Client config {@code beamsAfterShaderPack}. Only once the hook after the level
  * ({@code mixin/GameRendererMixin}) has been seen to run: should it not apply, the beams keep the per-pack routes.
+ * <p>
+ * Also without a pack when Create: Sky is installed: after the world is drawn it ray-marches its clouds up to the depth
+ * buffer and paints them over the picture, and our beams, which write no depth, read to it as open sky, so clouds far
+ * behind a beam were painted over it (GitHub, Nov 26; measured with the lamp on and off, Nov 27). Drawn after that, a beam
+ * adds its light over the clouds behind it. The cost: a cloud between the eye and a beam, seen from above the cloud base,
+ * no longer hides the beam, since the clouds leave no depth to test against.
  */
 @EventBusSubscriber(modid = Lightworks.MOD_ID, value = Dist.CLIENT)
 public final class LateBeams {
@@ -44,13 +51,15 @@ public final class LateBeams {
     private static boolean drawing;
     /** Set the first time the hook after the level runs: the mixin applied. */
     private static boolean hookSeen;
+    /** Create: Sky paints its clouds over the finished world, beams included: draw ours after it (see the class). */
+    private static final boolean CLOUDS_OVER_BEAMS = ModList.get().isLoaded("createsky");
 
     private LateBeams() {
     }
 
-    /** True while a shader pack draws the world and this pass takes the beams over from it. */
+    /** True while a shader pack, or Create: Sky's clouds, would draw over the beams and this pass takes them over. */
     public static boolean active() {
-        return hookSeen && Shaders.inUse() && LightworksClientConfig.beamsAfterShaderPack();
+        return hookSeen && (Shaders.inUse() || CLOUDS_OVER_BEAMS) && LightworksClientConfig.beamsAfterShaderPack();
     }
 
     /** True while beams should be recorded rather than drawn. */

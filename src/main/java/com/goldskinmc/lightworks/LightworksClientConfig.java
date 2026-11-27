@@ -46,7 +46,8 @@ public final class LightworksClientConfig {
         BEAMS_AFTER_SHADER_PACK = builder
                 .comment("Under an Iris shader pack, draw visible beams, lens glows and coloured light after the pack has",
                         "finished the picture, as without a pack: they look alike in every pack and keep their colour.",
-                        "Turn it off if beams show through walls with your pack; the lists below then pick how the pack draws them.")
+                        "Turn it off if beams show through walls with your pack; the lists below then pick how the pack draws them.",
+                        "Also used with Create: Sky, whose clouds would otherwise be painted over the beams.")
                 .translation("lightworks.configuration.beamsAfterShaderPack")
                 .define("beamsAfterShaderPack", true);
         SHADER_PACKS_WITH_PARTICLE_BEAMS = builder
