@@ -38,7 +38,7 @@ import org.joml.Vector3f;
  * <p>
  * And with Create: Atmospherics, whose sea surface, raised into waves, and foam are drawn after the translucent blocks,
  * over beams that were drawn with the block entities: a beam just above the sea washed out under the waves (GitHub #3,
- * Nov 26; the {@code compat-sky} waves shots, Nov 27). Tested against the solid depth, a beam shows over the waves; as
+ * Nov 26; measured with the lamp on and off over the sea, Nov 27). Tested against the solid depth, a beam shows over the waves; as
  * under shader packs, it also shows at full strength through water and glass.
  */
 @EventBusSubscriber(modid = Lightworks.MOD_ID, value = Dist.CLIENT)
