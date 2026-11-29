@@ -25,6 +25,15 @@ public final class LightworksLang {
         add("lightworks.goggles.off_powered", "full redstone signal");
         add("lightworks.goggles.off_unpowered.label", "Off:");
         add("lightworks.goggles.off_unpowered", "no redstone signal (inverted redstone)");
+        add("lightworks.goggles.off_no_power.label", "Off:");
+        add("lightworks.goggles.off_no_power", "no power; feed it FE from any side");
+        add("lightworks.goggles.power.label", "Power:");
+        add("lightworks.goggles.power", "%s%% stored, takes up to %s FE a tick");
+        add("lightworks.goggles.power_short.label", "Power:");
+        add("lightworks.goggles.power_short", "too little, %s%% bright; full light takes %s FE a tick");
+        add("lightworks.tooltip.needs_power", "Needs FE power in this world");
+        add("lightworks.goggles.power_vehicle.label", "Power:");
+        add("lightworks.goggles.power_vehicle", "none needed on a vehicle");
         add("lightworks.aim.pan", "Pan");
         add("lightworks.aim.tilt", "Tilt");
         add("lightworks.goggles.moving_beam_only.label", "Moving:");
@@ -88,6 +97,12 @@ public final class LightworksLang {
         }
         add("lightworks.configuration.invertRedstone", "Invert redstone");
         add("lightworks.configuration.maxBeamRange", "Longest beam");
+        add("lightworks.configuration.lightsNeedPower", "Lights need power (FE)");
+        add("lightworks.configuration.powerSearchlight", "Searchlight power (FE a tick)");
+        add("lightworks.configuration.powerFloodlight", "Floodlight power (FE a tick)");
+        add("lightworks.configuration.powerHeadlight", "Headlight power (FE a tick)");
+        add("lightworks.configuration.powerRotatingBeacon", "Rotating Beacon power (FE a tick)");
+        add("lightworks.configuration.powerSignalLamp", "Warning, Tail and Brake Light power (FE a tick)");
         add("lightworks.configuration.beamVisual", "Visible beam");
         add("lightworks.configuration.beamVisualWithShaders", "Visible beam with shaders");
         add("lightworks.configuration.shaderPacksWithoutBeams", "Shader packs without visible beams");

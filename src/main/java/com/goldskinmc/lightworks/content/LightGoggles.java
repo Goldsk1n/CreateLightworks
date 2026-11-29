@@ -1,9 +1,13 @@
 package com.goldskinmc.lightworks.content;
 
 import com.goldskinmc.lightworks.LightworksConfig;
+import com.goldskinmc.lightworks.host.SableHost;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Lines of the Engineer's Goggles overlay for our lights, in Create's layout: a title, then indented
@@ -38,7 +42,9 @@ public final class LightGoggles {
      * the lens is now (a tail light at rest glows less, a warning light blinks), so it would only mislead.
      */
     public static void brightness(List<Component> tooltip, LightState state) {
-        if (state.on()) {
+        if (state.unpowered()) {
+            line(tooltip, "off_no_power", ChatFormatting.DARK_RED);
+        } else if (state.on()) {
             if (state.brightness() < 15) {
                 line(tooltip, "brightness", ChatFormatting.GOLD, state.brightness());
             }
@@ -46,6 +52,26 @@ public final class LightGoggles {
             line(tooltip, "off_unpowered", ChatFormatting.DARK_RED);
         } else {
             line(tooltip, "off_powered", ChatFormatting.DARK_RED);
+        }
+    }
+
+    /**
+     * With {@code lightsNeedPower} on: how full the light's buffer is and what it takes, how dim a short supply leaves it,
+     * or that a vehicle's light runs free.
+     */
+    public static void power(List<Component> tooltip, LightState state, LightPower power, @Nullable Level level,
+            BlockPos pos) {
+        if (!LightworksConfig.lightsNeedPower() || level == null) {
+            return;
+        }
+        if (SableHost.onVehicle(level, pos)) {
+            line(tooltip, "power_vehicle", ChatFormatting.AQUA);
+        } else if (state.powerShare() > 0 && state.powerShare() < LightState.FULL_POWER) {
+            line(tooltip, "power_short", ChatFormatting.GOLD, Math.round(state.powerShare() * 100f / LightState.FULL_POWER),
+                    power.cost());
+        } else {
+            line(tooltip, "power", power.fill() == 0 ? ChatFormatting.DARK_RED : ChatFormatting.AQUA, power.fill() * 10,
+                    power.cost());
         }
     }
 }

@@ -37,6 +37,11 @@ public final class SableHost {
         return transform(vehicle.renderPose(partialTick), origin, direction);
     }
 
+    /** True when the block is on a Sable vehicle (in its plot). False without Sable. */
+    public static boolean onVehicle(Level level, BlockPos blockPos) {
+        return SableCompanion.INSTANCE.getContaining(level, blockPos) != null;
+    }
+
     /**
      * How far the block moved over the last physics tick, in world blocks, or null when it is not on a
      * Sable vehicle.

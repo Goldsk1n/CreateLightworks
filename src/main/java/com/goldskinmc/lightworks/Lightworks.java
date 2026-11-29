@@ -11,8 +11,10 @@ import com.goldskinmc.lightworks.registry.CreateVersionCondition;
 import com.goldskinmc.lightworks.registry.LightworksRecipeSerializers;
 import com.goldskinmc.lightworks.registry.LightworksRecipes;
 import com.goldskinmc.lightworks.registry.LightworksTags;
+import com.goldskinmc.lightworks.content.LightPower;
 import com.goldskinmc.lightworks.content.carried.FlashlightItem;
 import com.goldskinmc.lightworks.content.carried.ToggleHeadlampPayload;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.foundation.data.CreateRegistrate;
@@ -57,6 +59,7 @@ public final class Lightworks {
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(
                 () -> FlashlightItem.registerCauldronWashing(LightworksItems.FLASHLIGHT.get())));
         LightworksCreativeTab.register(modBus);
+        modBus.addListener(RegisterCapabilitiesEvent.class, LightPower::registerCapabilities);
         modBus.addListener(GatherDataEvent.class, PonderSchematics::gatherData);
         container.registerConfig(ModConfig.Type.SERVER, LightworksConfig.SPEC);
         LightworksLang.register();

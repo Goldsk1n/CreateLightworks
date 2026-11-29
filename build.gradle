@@ -88,7 +88,7 @@ def devTools = providers.gradleProperty('dev_tools').map { it.toBoolean() }.getO
 def devCopycats = providers.gradleProperty('dev_copycats').map { it.toBoolean() }.getOrElse(false)
 // -Pdev_conflicts=contraption-lights,create-train-lights,create-dynamic-lights adds other lighting mods
 // (with what they require) to `latest` runs to check them side by side; entityculling adds Entity Culling, which skips
-// drawing block entities it thinks are hidden; immediatelyfast
+// drawing block entities it thinks are hidden; createaddition adds Create Crafts & Additions, FE for lightsNeedPower; immediatelyfast
 // and sodium-extra (with -Pdev_perf) add two more that big Create packs ship, which change how things are drawn. create-dynamic-lights needs -Pdev_perf
 // and -Pdev_ldl=false: LambDynamicLights refuses to load next to Sodium Dynamic Lights, which it requires.
 def devConflicts = providers.gradleProperty('dev_conflicts').map { it.split(',')*.trim() as Set }.getOrElse([] as Set)
@@ -257,6 +257,8 @@ dependencies {
                 'sodium-extra'         : ["maven.modrinth:sodium-extra:${sodium_extra_version}"],
                 // True Darkness (its NeoForge 1.21.1 fork, True Darkness Biomes): darker nights and caves through the lightmap
                 'true-darkness'        : ["maven.modrinth:true-darkness-biomes:${true_darkness_version}"],
+                // Create Crafts & Additions: an FE source (alternators, wires) to check lights on power (lightsNeedPower)
+                'createaddition'       : ["maven.modrinth:createaddition:${createaddition_version}"],
                 // Bridges that make light-giving blocks on contraptions and Sable vehicles glow dynamically
                 'sable-dynamic-lights' : ["maven.modrinth:sable-dynamic-lights:${sable_dynamic_lights_version}"],
                 'create-sable-dynamic-lights': ["maven.modrinth:create-sable-dynamic-lights:${create_sable_dynamic_lights_version}",

@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.ponder.LightworksPonder;
 import com.goldskinmc.lightworks.render.Partials;
 import net.neoforged.api.distmarker.Dist;
 import com.goldskinmc.lightworks.render.EdgeLightColours;
+import com.goldskinmc.lightworks.content.LightPowerTooltip;
 import com.goldskinmc.lightworks.content.carried.HeadlampClient;
 import com.goldskinmc.lightworks.render.FlashlightHand;
 import com.goldskinmc.lightworks.render.HeadlampBadge;
@@ -28,6 +29,7 @@ public final class LightworksClient {
         modBus.addListener(LampItemColours::register);
         modBus.addListener(LampItemColours::registerProperties);
         HeadlampClient.register(modBus);
+        LightPowerTooltip.register();
         modBus.addListener(HeadlampLayer::register);
         modBus.addListener(HeadlampBadge::register);
         modBus.addListener(RegisterClientExtensionsEvent.class,

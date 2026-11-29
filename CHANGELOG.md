@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- New server config `lightsNeedPower` (off by default), asked for on Discord: placed Searchlights, Floodlights,
+  Headlights, Rotating Beacons and Warning, Tail and Brake Lights then need Forge Energy, taken on any side from any
+  energy mod's cables (Create Crafts & Additions, Create: New Age, Mekanism and others). Each takes its cost each tick
+  while lit (less when dimmed by redstone; `power*` configs, from 2 FE a tick for a lamp to 20 for a Rotating Beacon)
+  from a small buffer that covers ten seconds. On too little power a light dims to what its supply pays for and stays
+  there, rather than blinking; without any it goes dark. Engineer's Goggles show how full it is or how short, and with
+  the config on the lights' items say they need power. Lights on contraptions, trains and Sable vehicles, Edge Lights,
+  the Flashlight, headlamps and the Beam Sensor never need power. With the config off, cables do not connect to lights.
 - With Create: Sky, its clouds no longer cover the beams in front of them, and with Create: Atmospherics, its waves no
   longer wash out a beam shining over the sea: the beams are now drawn after both, as under shader packs (client config
   `beamsAfterShaderPack` covers this too). As there, beams also show at full strength through water and glass, and a

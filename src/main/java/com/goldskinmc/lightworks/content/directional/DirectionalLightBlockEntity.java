@@ -8,6 +8,7 @@ import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.LightClipboard;
 import com.goldskinmc.lightworks.content.LightGoggles;
+import com.goldskinmc.lightworks.content.LightPower;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.MovingBeam;
 import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadBlockEntity;
@@ -53,7 +54,8 @@ import org.jetbrains.annotations.Nullable;
  * own aim.
  */
 public class DirectionalLightBlockEntity extends SmartBlockEntity
-        implements BeamLightOwner, BeamSource, TransformableBlockEntity, IHaveGoggleInformation, ClipboardCloneable {
+        implements BeamLightOwner, BeamSource, TransformableBlockEntity, IHaveGoggleInformation, ClipboardCloneable,
+        LightPower.Powered {
     /** Head angles written for contraption copies, which cannot see the head. */
     static final String HEAD_YAW = "HeadYaw";
     static final String HEAD_ELEVATION = "HeadElevation";
@@ -69,6 +71,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private final LightType type;
     private final ConeFalloff shape;
     private final LightState state = new LightState();
+    private final LightPower power;
     private final ServerBeamLight serverLight = new ServerBeamLight();
     /** Client only: the dynamic light that follows this beam's spot. */
     private final ClientBeam clientBeam;
@@ -95,6 +98,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         this.type = blockState.getBlock() instanceof DirectionalLightBlock block ? block.lightType() : LightType.SEARCHLIGHT;
         this.shape = Objects.requireNonNull(this.type.beam());
         this.clientBeam = new ClientBeam(shape, (float) this.type.lensHalf());
+        this.power = new LightPower(this.type, this);
         setLazyTickRate(RETRACE_INTERVAL_TICKS);
     }
 
@@ -110,6 +114,11 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
     public LightState lightState() {
         return state;
+    }
+
+    @Override
+    public LightPower power() {
+        return power;
     }
 
     /** The side the light is mounted on: its aim is relative to this. */
@@ -329,6 +338,9 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         headAngles = head() == null ? null : aimAngles(0);
         if (level.isClientSide) {
             followMotion();
+        } else if (power.tick(level, worldPosition, state, true)) {
+            setChanged();
+            sendData();
         }
         updateBeam();
         (level.isClientSide ? Timer.CLIENT_BLOCK : Timer.SERVER_BLOCK).stop(start);
@@ -371,6 +383,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         if (level != null && !level.isClientSide) {
             // Picks up a changed invertRedstone setting
             refreshBrightness();
+            power.checkOffered(level, worldPosition);
         }
     }
 
@@ -389,7 +402,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
     private void refreshBrightness() {
         int brightness = LightworksConfig.brightnessFor(state.signal());
-        if (brightness != state.brightness()) {
+        if (brightness != state.redstoneBrightness()) {
             state.setBrightness(brightness);
             setChanged();
             sendData();
@@ -451,6 +464,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
+        LightGoggles.power(tooltip, state, power, level, worldPosition);
         if (type.followsMotion()) {
             LightGoggles.line(tooltip, state.signal() == 0 ? "headlight_auto" : "headlight_manual", ChatFormatting.AQUA);
         }
@@ -506,6 +520,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         state.write(tag);
+        power.write(tag);
         if (board != null) {
             tag.putInt(BOARD_PAN, board.pan());
             tag.putInt(BOARD_TILT, board.tilt());
@@ -524,6 +539,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         state.read(tag);
+        power.read(tag);
         board = tag.contains(BOARD_TILT) ? new PanTilt(tag.getInt(BOARD_PAN), tag.getInt(BOARD_TILT)) : null;
         if (!clientPacket) {
             serverLight.load(tag);

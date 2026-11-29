@@ -5,6 +5,7 @@ import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.beam.DayCycle;
 import com.goldskinmc.lightworks.content.LightClipboard;
 import com.goldskinmc.lightworks.content.LightGoggles;
+import com.goldskinmc.lightworks.content.LightPower;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.host.BeamPose;
@@ -38,11 +39,13 @@ import org.jetbrains.annotations.Nullable;
  * for a Warning Light, the pattern picked with its value box. A Tail and Brake Light on a Sable vehicle
  * watches the vehicle's speed on the client and brightens when it slows.
  */
-public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, ClipboardCloneable {
+public class SignalLampBlockEntity extends SmartBlockEntity
+        implements IHaveGoggleInformation, ClipboardCloneable, LightPower.Powered {
     /** How bright a Tail and Brake Light's lens is while not braking. */
     public static final float TAIL_GLOW = 0.45f;
 
     private final LightState state = new LightState();
+    private final LightPower power;
     private final BrakeLight brake = new BrakeLight();
     /** Client ticks seen, the pattern clock outside the real world (Ponder pauses game time). */
     private long previewTicks;
@@ -59,6 +62,7 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
 
     public SignalLampBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
+        power = new LightPower(typeOf(blockState), this);
     }
 
     private static LightType typeOf(BlockState blockState) {
@@ -71,6 +75,11 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
 
     public LightState lightState() {
         return state;
+    }
+
+    @Override
+    public LightPower power() {
+        return power;
     }
 
     public Direction facing() {
@@ -167,6 +176,13 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
     @Override
     public void tick() {
         super.tick();
+        // A night-only lamp by day takes no power
+        if (level != null && !level.isClientSide
+                && power.tick(level, worldPosition, state, !state.nightOnly() || isDark(level))) {
+            setChanged();
+            sendData();
+            updateBlockLight();
+        }
         if (level != null && !level.isClientSide && lightType().kind() == LightType.Kind.WARNING) {
             // A blinking lamp lights the world only while its lens is lit
             updateBlockLight();
@@ -253,6 +269,7 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
         glowDue = true;
         if (level != null && !level.isClientSide) {
             refreshBrightness();
+            power.checkOffered(level, worldPosition);
         }
     }
 
@@ -271,7 +288,7 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
 
     private void refreshBrightness() {
         int brightness = LightworksConfig.brightnessFor(state.signal());
-        if (brightness != state.brightness()) {
+        if (brightness != state.redstoneBrightness()) {
             state.setBrightness(brightness);
             setChanged();
             sendData();
@@ -301,6 +318,7 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
         LightType type = lightType();
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
+        LightGoggles.power(tooltip, state, power, level, worldPosition);
         if (type.kind() == LightType.Kind.WARNING) {
             LightGoggles.line(tooltip, "pattern", ChatFormatting.AQUA,
                     PatternBoard.named(Component.translatable(pattern().getTranslationKey()), state.nightOnly()));
@@ -322,11 +340,13 @@ public class SignalLampBlockEntity extends SmartBlockEntity implements IHaveGogg
         // Mirrors the value box, so contraption copies can read the pattern
         state.setPattern(pattern().ordinal());
         state.write(tag);
+        power.write(tag);
     }
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         state.read(tag);
+        power.read(tag);
     }
 }

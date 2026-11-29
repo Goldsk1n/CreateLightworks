@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Everything a player can set on a light, saved in its block entity, synced to clients and carried onto
  * contraptions in {@code MovementContext.blockEntityData}: the redstone signal it last read, the brightness
- * that gives, its dye colour, its aim, its pattern and whether it shines only at night.
+ * that gives, its dye colour, its aim, its pattern, whether it shines only at night and how much of its light its
+ * power pays for.
  */
 public final class LightState {
     private static final String SIGNAL = "Signal";
@@ -18,6 +19,9 @@ public final class LightState {
     private static final String ELEVATION = "Elevation";
     private static final String PATTERN = "Pattern";
     private static final String NIGHT_ONLY = "NightOnly";
+    private static final String POWER = "Power";
+    /** A {@link #powerShare()} of all its light. */
+    public static final int FULL_POWER = 15;
 
     private int signal;
     private int brightness = 15;
@@ -26,13 +30,18 @@ public final class LightState {
     private Aim aim = Aim.STRAIGHT;
     private int pattern;
     private boolean nightOnly;
+    private int powerShare = FULL_POWER;
 
-    /** State read from block-entity data, or defaults when there is none. */
+    /**
+     * State read from block-entity data, or defaults when there is none: as carried on a contraption or train, where
+     * lights need no power ({@link LightPower}), so a light picked up while dimmed or dark for want of it is full again.
+     */
     public static LightState of(@Nullable CompoundTag tag) {
         LightState state = new LightState();
         if (tag != null) {
             state.read(tag);
         }
+        state.powerShare = FULL_POWER;
         return state;
     }
 
@@ -45,9 +54,28 @@ public final class LightState {
         this.signal = signal;
     }
 
-    /** 0 (off) to 15, from the signal and the {@code invertRedstone} config. */
+    /** 0 (off) to 15, from the signal and the {@code invertRedstone} config, and scaled by {@link #powerShare()}. */
     public int brightness() {
+        return powerShare >= FULL_POWER ? brightness : (brightness * powerShare + 7) / FULL_POWER;
+    }
+
+    /** The brightness redstone gives, whether or not the light has the power to show it. */
+    public int redstoneBrightness() {
         return brightness;
+    }
+
+    /** True while the light is dark for want of power ({@link LightPower}). */
+    public boolean unpowered() {
+        return powerShare <= 0;
+    }
+
+    /** Fifteenths of its light the light's power pays for: {@link #FULL_POWER} unless {@link LightPower} is short. */
+    public int powerShare() {
+        return powerShare;
+    }
+
+    public void setPowerShare(int share) {
+        this.powerShare = Math.max(0, Math.min(FULL_POWER, share));
     }
 
     public void setBrightness(int brightness) {
@@ -105,6 +133,7 @@ public final class LightState {
         tag.remove(ELEVATION);
         tag.remove(PATTERN);
         tag.remove(NIGHT_ONLY);
+        tag.remove(POWER);
         if (colour != null) {
             tag.putString(COLOUR, colour.getSerializedName());
         }
@@ -118,6 +147,9 @@ public final class LightState {
         if (nightOnly) {
             tag.putBoolean(NIGHT_ONLY, true);
         }
+        if (powerShare < FULL_POWER) {
+            tag.putByte(POWER, (byte) powerShare);
+        }
     }
 
     public void read(CompoundTag tag) {
@@ -127,5 +159,6 @@ public final class LightState {
         aim = tag.contains(ELEVATION) ? new Aim(tag.getInt(YAW), tag.getInt(ELEVATION)) : Aim.STRAIGHT;
         pattern = tag.getInt(PATTERN);
         nightOnly = tag.getBoolean(NIGHT_ONLY);
+        setPowerShare(tag.contains(POWER) ? tag.getByte(POWER) : FULL_POWER);
     }
 }

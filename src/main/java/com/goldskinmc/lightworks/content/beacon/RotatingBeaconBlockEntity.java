@@ -5,6 +5,7 @@ import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.content.LightClipboard;
 import com.goldskinmc.lightworks.content.LightGoggles;
+import com.goldskinmc.lightworks.content.LightPower;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.SpinAngle;
@@ -38,7 +39,8 @@ import org.jetbrains.annotations.Nullable;
  * are moving lights (client dynamic light and cosmetic beam, re-traced every tick); stopped, each lights
  * where it lands through a server light block, like a fixed Searchlight.
  */
-public class RotatingBeaconBlockEntity extends KineticBlockEntity implements BeamLightOwner, ClipboardCloneable {
+public class RotatingBeaconBlockEntity extends KineticBlockEntity
+        implements BeamLightOwner, ClipboardCloneable, LightPower.Powered {
     static final String ANGLE = "Angle";
     /** Beams leave the rotor level with the mount. */
     static final float ELEVATION = 0;
@@ -47,6 +49,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
     private final LightType type = LightType.ROTATING_BEACON;
     private final ConeFalloff shape = Objects.requireNonNull(type.beam());
     private final LightState state = new LightState();
+    private final LightPower power = new LightPower(type, this);
     private final SpinAngle rotor = new SpinAngle();
     private final Beam[] beams = {new Beam(0), new Beam(180)};
     private int lazyTicks;
@@ -61,6 +64,11 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
 
     public LightState lightState() {
         return state;
+    }
+
+    @Override
+    public LightPower power() {
+        return power;
     }
 
     public Direction facing() {
@@ -107,7 +115,12 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
             lazyTicks = 0;
             if (!level.isClientSide) {
                 refreshBrightness();
+                power.checkOffered(level, worldPosition);
             }
+        }
+        if (!level.isClientSide && power.tick(level, worldPosition, state, true)) {
+            setChanged();
+            sendData();
         }
         for (Beam beam : beams) {
             beam.update(retrace);
@@ -130,7 +143,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
 
     private void refreshBrightness() {
         int brightness = LightworksConfig.brightnessFor(state.signal());
-        if (brightness != state.brightness()) {
+        if (brightness != state.redstoneBrightness()) {
             state.setBrightness(brightness);
             setChanged();
             sendData();
@@ -191,6 +204,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
+        LightGoggles.power(tooltip, state, power, level, worldPosition);
         if (isPlayerSneaking) {
             LightGoggles.hint(tooltip, "beacon");
             LightGoggles.hint(tooltip, "dye");
@@ -228,6 +242,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         state.write(tag);
+        power.write(tag);
         tag.putFloat(ANGLE, rotor.get());
         if (!clientPacket) {
             beams[0].serverLight.save(tag);
@@ -239,6 +254,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity implements Bea
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         state.read(tag);
+        power.read(tag);
         rotor.set(tag.getFloat(ANGLE));
         if (!clientPacket) {
             beams[0].serverLight.load(tag);
