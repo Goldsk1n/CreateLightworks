@@ -35,6 +35,11 @@ import org.joml.Vector3f;
  * behind a beam were painted over it (GitHub, Nov 26; measured with the lamp on and off, Nov 27). Drawn after that, a beam
  * adds its light over the clouds behind it. The cost: a cloud between the eye and a beam, seen from above the cloud base,
  * no longer hides the beam, since the clouds leave no depth to test against.
+ * <p>
+ * And with Create: Atmospherics, whose sea surface, raised into waves, and foam are drawn after the translucent blocks,
+ * over beams that were drawn with the block entities: a beam just above the sea washed out under the waves (GitHub #3,
+ * Nov 26; the {@code compat-sky} waves shots, Nov 27). Tested against the solid depth, a beam shows over the waves; as
+ * under shader packs, it also shows at full strength through water and glass.
  */
 @EventBusSubscriber(modid = Lightworks.MOD_ID, value = Dist.CLIENT)
 public final class LateBeams {
@@ -51,15 +56,19 @@ public final class LateBeams {
     private static boolean drawing;
     /** Set the first time the hook after the level runs: the mixin applied. */
     private static boolean hookSeen;
-    /** Create: Sky paints its clouds over the finished world, beams included: draw ours after it (see the class). */
-    private static final boolean CLOUDS_OVER_BEAMS = ModList.get().isLoaded("createsky");
+    /**
+     * Create: Sky paints its clouds over the finished world, and Create: Atmospherics its waves over what was drawn
+     * before the translucent blocks, beams included: draw ours after them (see the class).
+     */
+    private static final boolean DRAWN_OVER_BEAMS = ModList.get().isLoaded("createsky")
+            || ModList.get().isLoaded("aeronauticswinds");
 
     private LateBeams() {
     }
 
-    /** True while a shader pack, or Create: Sky's clouds, would draw over the beams and this pass takes them over. */
+    /** True while a shader pack, Create: Sky's clouds or Atmospherics' waves would draw over the beams and this pass takes them over. */
     public static boolean active() {
-        return hookSeen && (Shaders.inUse() || CLOUDS_OVER_BEAMS) && LightworksClientConfig.beamsAfterShaderPack();
+        return hookSeen && (Shaders.inUse() || DRAWN_OVER_BEAMS) && LightworksClientConfig.beamsAfterShaderPack();
     }
 
     /** True while beams should be recorded rather than drawn. */
