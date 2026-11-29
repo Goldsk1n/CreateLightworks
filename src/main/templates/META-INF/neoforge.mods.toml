@@ -13,6 +13,8 @@ authors = "GoldskinMC"
 description = '''
 Functional lights for Create that keep working on moving contraptions and vehicles.
 '''
+# The third-person arm pose of a lit Flashlight (render/FlashlightArmPose)
+enumExtensions = "META-INF/enumextensions.json"
 
 [[mixins]]
 config = "lightworks.mixins.json"

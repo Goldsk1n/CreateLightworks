@@ -4,6 +4,8 @@ import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.host.BeamPose;
 import com.goldskinmc.lightworks.light.BeamSource;
 import com.goldskinmc.lightworks.light.ClientBeam;
+import com.goldskinmc.lightworks.render.FlashlightArmPose;
+import com.goldskinmc.lightworks.render.FlashlightHand;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -37,6 +39,12 @@ public final class CarriedBeam implements BeamSource {
     private static final double SHOULDER_BELOW_EYE = 0.33;
     private static final double ARM_DOWN = 0.56;
     private static final double ARM_FORWARD = 0.33;
+    /**
+     * Holding a lit Flashlight the arm points along the view ({@code render/FlashlightArmPose}) and the lamp lies along
+     * it, its middle 11 pixels from the shoulder and its lens 4.5 beyond (the item model's aimed third-person
+     * transform, at 0.75): the lens this far from the shoulder, in blocks.
+     */
+    private static final double RAISED_REACH = 15.5 / 16 * 0.9375;
     /** In first person: how far ahead of the eye, to the hand's side and below the eye the beam starts, in blocks. */
     private static final double AHEAD = 0.45;
     private static final double SIDE = 0.28;
@@ -135,7 +143,7 @@ public final class CarriedBeam implements BeamSource {
                 ? headLens(eye, look, up)
                 : seenFromOwnEyes()
                         ? eye.add(look.scale(AHEAD)).add(right.scale(sign * SIDE)).subtract(up.scale(DOWN))
-                        : modelHand(eye, sign, partialTick);
+                        : modelHand(eye, look, right, sign, partialTick);
         // Face to a wall, the lamp is in it: start where the way from the eye meets it, or the beam lights its inside
         BlockHitResult toHand = level.clip(new ClipContext(eye, origin, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
                 player));
@@ -174,15 +182,21 @@ public final class CarriedBeam implements BeamSource {
     /**
      * Where the lamp is in the hand of the player model: the shoulder {@value #SHOULDER_BELOW_EYE} below the eye and
      * {@value #SHOULDER_OUT} out to the side, by the body's turn (the head turns apart from it), then down the arm,
-     * which holding an item hangs a little forward, to the lamp's front.
+     * which holding an item hangs a little forward, to the lamp's front; with the arm raised to aim a lit Flashlight,
+     * along the arm.
      */
-    private Vec3 modelHand(Vec3 eye, double sign, float partialTick) {
+    private Vec3 modelHand(Vec3 eye, Vec3 look, Vec3 viewRight, double sign, float partialTick) {
         double body = Math.toRadians(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot));
         Vec3 forward = new Vec3(-Math.sin(body), 0, Math.cos(body));
         Vec3 right = new Vec3(-Math.cos(body), 0, -Math.sin(body));
-        return eye.add(right.scale(sign * SHOULDER_OUT))
-                .add(0, -SHOULDER_BELOW_EYE - ARM_DOWN, 0)
-                .add(forward.scale(ARM_FORWARD));
+        Vec3 shoulder = eye.add(right.scale(sign * SHOULDER_OUT)).add(0, -SHOULDER_BELOW_EYE, 0);
+        if (FlashlightHand.aims(player, player.getItemInHand(hand))) {
+            // Raised along the view, turned a little in toward the body
+            double in = FlashlightArmPose.INWARD;
+            Vec3 arm = look.scale(Math.cos(in)).subtract(viewRight.scale(sign * Math.sin(in)));
+            return shoulder.add(arm.scale(RAISED_REACH));
+        }
+        return shoulder.add(0, -ARM_DOWN, 0).add(forward.scale(ARM_FORWARD));
     }
 
     @Override

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "LIGHTWORKS_FLASHLIGHT_AIMING",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/goldskinmc/lightworks/render/FlashlightArmPose",
+        "field": "AIMING"
+      }
+    }
+  ]
+}

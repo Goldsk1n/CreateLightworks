@@ -10,6 +10,9 @@
   there, rather than blinking; without any it goes dark. Engineer's Goggles show how full it is or how short, and with
   the config on the lights' items say they need power. Lights on contraptions, trains and Sable vehicles, Edge Lights,
   the Flashlight, headlamps and the Beam Sensor never need power. With the config off, cables do not connect to lights.
+- Seen in third person, a player holding a lit Flashlight points it: the arm is raised where they look, the lamp along
+  it, and the beam leaves the lens, as Create's Potato Cannon is held (asked for on CurseForge). Unlit, or while the arm
+  swings, it hangs as before. First person is unchanged.
 - With Create: Sky, its clouds no longer cover the beams in front of them, and with Create: Atmospherics, its waves no
   longer wash out a beam shining over the sea: the beams are now drawn after both, as under shader packs (client config
   `beamsAfterShaderPack` covers this too). As there, beams also show at full strength through water and glass, and a
