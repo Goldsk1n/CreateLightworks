@@ -51,6 +51,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
+modId = "curios"
+type = "optional"
+versionRange = "[9,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
 modId = "lambdynlights"
 type = "optional"
 versionRange = "[4,)"

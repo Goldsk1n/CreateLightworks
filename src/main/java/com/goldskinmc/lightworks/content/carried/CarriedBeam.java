@@ -10,7 +10,6 @@ import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -61,16 +60,20 @@ public final class CarriedBeam implements BeamSource {
      */
     private static final double NECK_BELOW_EYE = 0.214;
     private static final double NECK_BELOW_EYE_CROUCHING = 0.11;
+    /** Model pixels the headlamp's lens centre is above the neck on goggles, and how much higher on a helmet. */
+    private static final double GOGGLES_LENS_UP = 7.0;
+    private static final double HELMET_LENS_RAISE = 1.2;
 
     /**
      * Where a headlamp's lens is: up from the neck and ahead of it in the head's own frame, as {@code HeadlampLayer}
      * draws it ({@code headlamp/lens} centred 7 pixels up and 3.2 ahead of the head's front on goggles, 1.2 higher on
-     * a helmet, times the model's 0.9375). Ahead of the eye, as a Flashlight's start is, so its wearer gets no inside
-     * haze or lens glow from it.
+     * a helmet, times the model's 0.9375). Ahead of the eye, as a Flashlight's start is, so its wearer gets no inside haze or lens glow from it.
      */
     private Vec3 headLens(Vec3 eye, Vec3 look, Vec3 up) {
-        boolean goggles = Headlamps.onGoggles(player.getItemBySlot(EquipmentSlot.HEAD));
-        double lensUp = (goggles ? 7.0 : 8.2) / 16 * 0.9375;
+        double lensUp = switch (Headlamps.mount(player, Headlamps.worn(player))) {
+            case GOGGLES -> GOGGLES_LENS_UP;
+            case HELMET -> GOGGLES_LENS_UP + HELMET_LENS_RAISE;
+        } / 16 * 0.9375;
         double lensAhead = 7.2 / 16 * 0.9375;
         Vec3 neck = eye.subtract(0, player.isCrouching() ? NECK_BELOW_EYE_CROUCHING : NECK_BELOW_EYE, 0);
         return neck.add(up.scale(lensUp)).add(look.scale(lensAhead));

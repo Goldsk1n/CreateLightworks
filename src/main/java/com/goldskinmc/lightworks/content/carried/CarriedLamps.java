@@ -11,7 +11,6 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -52,7 +51,7 @@ public final class CarriedLamps {
                 beam(HELD, player, LightType.FLASHLIGHT, false)
                         .tick(hand, FlashlightItem.colour(player.getItemInHand(hand)));
             }
-            ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+            ItemStack head = Headlamps.worn(player);
             if (Headlamps.isOn(head)) {
                 worn.add(player.getUUID());
                 beam(WORN, player, LightType.HEADLAMP, true).tick(null, Headlamps.colour(head));

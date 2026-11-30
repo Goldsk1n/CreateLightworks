@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.carried;
 
+import com.goldskinmc.lightworks.compat.Curios;
 import com.goldskinmc.lightworks.registry.LightworksComponents;
 import com.goldskinmc.lightworks.registry.LightworksItems;
 import com.goldskinmc.lightworks.registry.LightworksTags;
@@ -37,15 +38,39 @@ public final class Headlamps {
         return stack.get(LightworksComponents.LAMP_COLOUR.get());
     }
 
-    /** What the player wears on the head, if a headlamp is fitted to it; empty otherwise. */
+    /**
+     * The headgear whose headlamp the player uses, empty when none has one fitted: what they wear on the head, else
+     * headgear in a Curios slot (Create's goggles go in its head slot). The one that lights, that the key switches and
+     * that Beam Sensors see. With a headlamp on the head, one in a Curios slot does nothing and is not drawn (owner,
+     * Nov 30): one lamp on a head.
+     */
     public static ItemStack worn(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return isFitted(head) ? head : ItemStack.EMPTY;
+        return isFitted(head) ? head : Curios.fittedHeadgear(player);
     }
 
     /** True for Create's goggles, on which the lamp sits a little lower than on a helmet's brow. */
     public static boolean onGoggles(ItemStack stack) {
         return AllItems.GOGGLES.isIn(stack);
+    }
+
+    /** Where on the head a headlamp is drawn, and so where its beam starts. */
+    public enum Mount {
+        /** On the goggles' bridge, on the forehead. */
+        GOGGLES,
+        /** On a helmet's brow, over its window. */
+        HELMET
+    }
+
+    /** Where {@code worn}, the player's {@link #worn} headgear, has its lamp. */
+    public static Mount mount(Player player, ItemStack worn) {
+        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (worn == head) {
+            return onGoggles(worn) ? Mount.GOGGLES : Mount.HELMET;
+        }
+        // In a Curios slot with something on the head, Create draws the goggles turned over and down over the eyes, in
+        // front of it; the lamp goes on that headgear's brow instead, where a headlamp reads as one (owner, Nov 30)
+        return head.isEmpty() ? Mount.GOGGLES : Mount.HELMET;
     }
 
     /** The headgear with the Flashlight fitted: everything else on it (enchantments, damage, name) stays. Off at first. */

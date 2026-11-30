@@ -65,6 +65,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void usesCuriosOnlyInItsCompatPackage() {
+        noClasses().that().resideOutsideOfPackage("com.goldskinmc.lightworks.compat.curios..")
+                .should().dependOnClassesThat().resideInAPackage("top.theillusivec4.curios..")
+                .because("Curios is optional")
+                .check(mod);
+    }
+
+    @Test
     void reachesModSpecificCompatOnlyFromCompat() {
         // Code outside compat/ goes through a guard in compat/ that checks the other mod is loaded
         noClasses().that().resideOutsideOfPackage("com.goldskinmc.lightworks.compat..")

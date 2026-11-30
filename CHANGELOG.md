@@ -13,6 +13,10 @@
 - Seen in third person, a player holding a lit Flashlight points it: the arm is raised where they look, the lamp along
   it, and the beam leaves the lens, as Create's Potato Cannon is held (asked for on CurseForge). Unlit, or while the arm
   swings, it hangs as before. First person is unchanged.
+- A headlamp on Engineer's Goggles worn in a Curios head slot now lights, switches with its key and is drawn on the
+  head, on the goggles or, with a helmet on, on the helmet's brow (asked for on Discord). When the headgear in the
+  helmet slot has a headlamp too, that one is used and the one in the Curios slot is not drawn. Hiding the slot in the
+  Curios screen hides the lamp too, not its light.
 - With Create: Sky, its clouds no longer cover the beams in front of them, and with Create: Atmospherics, its waves no
   longer wash out a beam shining over the sea: the beams are now drawn after both, as under shader packs (client config
   `beamsAfterShaderPack` covers this too). As there, beams also show at full strength through water and glass, and a

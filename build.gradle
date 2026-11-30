@@ -50,6 +50,11 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    // Curios (optional): a headlamp on goggles worn in its head slot
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup 'top.theillusivec4.curios' }
+    }
     // Sable and Sable Companion
     exclusiveContent {
         forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
@@ -88,7 +93,8 @@ def devTools = providers.gradleProperty('dev_tools').map { it.toBoolean() }.getO
 def devCopycats = providers.gradleProperty('dev_copycats').map { it.toBoolean() }.getOrElse(false)
 // -Pdev_conflicts=contraption-lights,create-train-lights,create-dynamic-lights adds other lighting mods
 // (with what they require) to `latest` runs to check them side by side; entityculling adds Entity Culling, which skips
-// drawing block entities it thinks are hidden; createaddition adds Create Crafts & Additions, FE for lightsNeedPower; immediatelyfast
+// drawing block entities it thinks are hidden; createaddition adds Create Crafts & Additions, FE for lightsNeedPower; curios adds Curios,
+// whose head slot takes Create's goggles; immediatelyfast
 // and sodium-extra (with -Pdev_perf) add two more that big Create packs ship, which change how things are drawn. create-dynamic-lights needs -Pdev_perf
 // and -Pdev_ldl=false: LambDynamicLights refuses to load next to Sodium Dynamic Lights, which it requires.
 def devConflicts = providers.gradleProperty('dev_conflicts').map { it.split(',')*.trim() as Set }.getOrElse([] as Set)
@@ -179,6 +185,9 @@ dependencies {
     // JEI (optional): its plugin API for compat/jei, which shows the headlamp and dye recipes; the same pinned jar
     // -Pdev_tools runs load
     compileOnly("maven.modrinth:jei:${jei_version}") { transitive = false }
+    // Curios (optional): its API for compat/curios, which lights, switches and draws a headlamp on goggles worn in a
+    // Curios slot; the full jar loads in dev runs with -Pdev_conflicts=curios
+    compileOnly("top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}:api") { transitive = false }
 
     // Sable Companion: bundled with an open range; returns safe defaults when Sable is absent
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}") {
@@ -259,6 +268,8 @@ dependencies {
                 'true-darkness'        : ["maven.modrinth:true-darkness-biomes:${true_darkness_version}"],
                 // Create Crafts & Additions: an FE source (alternators, wires) to check lights on power (lightsNeedPower)
                 'createaddition'       : ["maven.modrinth:createaddition:${createaddition_version}"],
+                // Curios: goggles in its head slot, with or without a helmet (a fitted headlamp lights from there too)
+                'curios'               : ["top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}"],
                 // Bridges that make light-giving blocks on contraptions and Sable vehicles glow dynamically
                 'sable-dynamic-lights' : ["maven.modrinth:sable-dynamic-lights:${sable_dynamic_lights_version}"],
                 'create-sable-dynamic-lights': ["maven.modrinth:create-sable-dynamic-lights:${create_sable_dynamic_lights_version}",
