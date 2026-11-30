@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.beam.PanTilt;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.SideValueBox;
@@ -86,7 +87,8 @@ public class AimBoard extends ScrollValueBehaviour {
     /** A dye click on a box goes to the light, which takes dye anywhere on the block. */
     @Override
     public boolean bypassesInput(ItemStack mainhandItem) {
-        return mainhandItem.getItem() instanceof DyeItem;
+        // Dyes and casings act on the light itself, not on its box
+        return mainhandItem.getItem() instanceof DyeItem || Housing.of(mainhandItem) != null;
     }
 
     /** The light saves its aim; this behaviour keeps nothing of its own. */

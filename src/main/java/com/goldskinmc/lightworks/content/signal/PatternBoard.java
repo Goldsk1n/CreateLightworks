@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.signal;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter.ScrollOptionSettingsFormatter;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
@@ -40,7 +41,8 @@ final class PatternBoard extends ScrollOptionBehaviour<WarningPattern> {
     /** A dye click on the box goes to the lamp, which takes dye anywhere on the block. */
     @Override
     public boolean bypassesInput(ItemStack mainhandItem) {
-        return mainhandItem.getItem() instanceof DyeItem;
+        // Dyes and casings act on the light itself, not on its box
+        return mainhandItem.getItem() instanceof DyeItem || Housing.of(mainhandItem) != null;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.registry;
 
+import com.goldskinmc.lightworks.content.Housing;
 import static com.goldskinmc.lightworks.Lightworks.REGISTRATE;
 
 import com.goldskinmc.lightworks.content.LightType;
@@ -63,8 +64,8 @@ public final class LightworksBlocks {
             .block("rotating_beacon", RotatingBeaconBlock::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.strength(2.0f).sound(SoundType.COPPER).noOcclusion())
-            .blockstate((c, p) -> p.directionalBlock(c.get(),
-                    p.models().getExistingFile(p.modLoc("block/rotating_beacon/base"))))
+            .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
+                    "block/" + state.getValue(Housing.PROPERTY).part("rotating_beacon/base")))))
             .onRegister(block -> BlockStressValues.IMPACTS.register(block, () -> 1.0))
             .onRegister(MovementBehaviour.movementBehaviour(new RotatingBeaconMovement()))
             .tag(BlockTags.MINEABLE_WITH_PICKAXE, LightworksTags.LIGHT_FIXTURES)
@@ -147,8 +148,8 @@ public final class LightworksBlocks {
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.strength(1.5f).sound(SoundType.COPPER).noOcclusion()
                         .lightLevel(state -> state.getValue(SignalLampBlock.LIGHT)))
-                .blockstate((c, p) -> p.directionalBlock(c.get(),
-                        p.models().getExistingFile(p.modLoc("block/" + name + "/base"))))
+                .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
+                        "block/" + state.getValue(Housing.PROPERTY).part(name + "/base")))))
                 .onRegister(MovementBehaviour.movementBehaviour(new SignalLampMovement(type)))
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, LightworksTags.SABLE_SUPER_LIGHT)
                 .lang(lang)
@@ -170,7 +171,8 @@ public final class LightworksBlocks {
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.strength(2.0f).sound(SoundType.COPPER).noOcclusion())
                 .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
-                        "block/" + name + (state.getValue(DirectionalLightBlock.ON_HEAD) ? "/no_base" : "/base")))))
+                        "block/" + (state.getValue(DirectionalLightBlock.ON_HEAD) ? name + "/no_base"
+                                : state.getValue(Housing.PROPERTY).part(name + "/base"))))))
                 .onRegister(MovementBehaviour.movementBehaviour(new DirectionalLightMovement(type)))
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, weight)
                 .lang(lang)

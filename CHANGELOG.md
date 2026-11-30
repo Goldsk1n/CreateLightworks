@@ -13,6 +13,10 @@
 - Seen in third person, a player holding a lit Flashlight points it: the arm is raised where they look, the lamp along
   it, and the beam leaves the lens, as Create's Potato Cannon is held (asked for on CurseForge). Unlit, or while the arm
   swings, it hangs as before. First person is unchanged.
+- Light housings in Create's metals (asked for on Discord): right-click a Searchlight, Floodlight, Headlight, Rotating
+  Beacon, Warning Light or Tail Light with an Andesite Casing, a Copper Casing or an Industrial Iron Block and its base
+  and the brass round its lens take that metal's finish, as Create encases a shaft. It costs nothing, and sneak + Wrench
+  takes it off again. The housing stays on contraptions, trains and Sable vehicles; Engineer's Goggles name it.
 - A headlamp on Engineer's Goggles worn in a Curios head slot now lights, switches with its key and is drawn on the
   head, on the goggles or, with a helmet on, on the helmet's brow (asked for on Discord). When the headgear in the
   helmet slot has a headlamp too, that one is used and the one in the Curios slot is not drawn. Hiding the slot in the

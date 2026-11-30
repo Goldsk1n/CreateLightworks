@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.light.BeamTrace;
@@ -34,10 +35,11 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         float[] aim = light.aimAngles(partialTick);
         boolean inContraption = light.getLevel() instanceof VirtualRenderWorld;
         float lit = inContraption ? -1 : light.beam().brightness() / 15f;
+        Housing housing = light.getBlockState().getValue(Housing.PROPERTY);
         if (light.getBlockState().getValue(DirectionalLightBlock.ON_HEAD)) {
-            renderBase(poseStack, buffers, light.lightType(), light.mountFacing(), aim[0], packedLight);
+            renderBase(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], packedLight);
         }
-        renderHead(poseStack, buffers, light.lightType(), light.mountFacing(), aim[0], aim[1],
+        renderHead(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], aim[1],
                 light.lightState().rgb(light.lightType()), lit, packedLight);
         if (inContraption) {
             return;
@@ -51,13 +53,13 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
     }
 
     /** The base of a light on a Pan-Tilt Head, bolted to the turntable; on anything else it is the block model. */
-    private static void renderBase(PoseStack poseStack, MultiBufferSource buffers, LightType type, Direction facing,
-            float yaw, int packedLight) {
+    private static void renderBase(PoseStack poseStack, MultiBufferSource buffers, LightType type, Housing housing,
+            Direction facing, float yaw, int packedLight) {
         poseStack.pushPose();
         MountFrame.enter(poseStack, facing);
         MountFrame.yaw(poseStack, yaw);
         MountFrame.toCorner(poseStack);
-        PartRenderer.solid(poseStack, buffers, Partials.get(type.name() + "/base"), packedLight);
+        PartRenderer.solid(poseStack, buffers, Partials.get(housing.part(type.name() + "/base")), packedLight);
         poseStack.popPose();
     }
 
@@ -66,8 +68,8 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
      *
      * @param lit lens brightness 0 to 1, or negative to leave the lens out
      */
-    static void renderHead(PoseStack poseStack, MultiBufferSource buffers, LightType type, Direction facing, float yaw,
-            float elevation, int rgb, float lit, int packedLight) {
+    static void renderHead(PoseStack poseStack, MultiBufferSource buffers, LightType type, Housing housing,
+            Direction facing, float yaw, float elevation, int rgb, float lit, int packedLight) {
         String name = type.name();
         poseStack.pushPose();
         MountFrame.enter(poseStack, facing);
@@ -75,12 +77,12 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         if (Partials.has(name + "/yoke")) {
             poseStack.pushPose();
             MountFrame.toCorner(poseStack);
-            PartRenderer.solid(poseStack, buffers, Partials.get(name + "/yoke"), packedLight);
+            PartRenderer.solid(poseStack, buffers, Partials.get(housing.part(name + "/yoke")), packedLight);
             poseStack.popPose();
         }
         MountFrame.tilt(poseStack, elevation);
         MountFrame.toCorner(poseStack);
-        PartRenderer.solid(poseStack, buffers, Partials.get(name + "/head"), packedLight);
+        PartRenderer.solid(poseStack, buffers, Partials.get(housing.part(name + "/head")), packedLight);
         if (lit >= 0) {
             PartRenderer.lens(poseStack, buffers, name + "/lens", rgb, lit, packedLight);
         }

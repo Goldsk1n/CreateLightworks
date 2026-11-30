@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.MovingBeam;
@@ -97,7 +98,7 @@ public class RotatingBeaconMovement implements MovementBehaviour {
         poseStack.last().pose().mul(matrices.getModel().last().pose());
         int worldLight = context.position == null ? 0
                 : LevelRenderer.getLightColor(context.world, BlockPos.containing(context.position));
-        RotatingBeaconRenderer.renderRotor(poseStack, buffer, first.facing(), first.yaw(), first.rgb(),
+        RotatingBeaconRenderer.renderRotor(poseStack, buffer, Housing.DEFAULT, first.facing(), first.yaw(), first.rgb(),
                 first.beam().brightness() / 15f, worldLight, false);
         poseStack.popPose();
         // The beams themselves are drawn in the world (MovingBeamPass): this is skipped while the contraption is out of view

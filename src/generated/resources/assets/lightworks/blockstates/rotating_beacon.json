@@ -1,28 +1,106 @@
 {
   "variants": {
-    "facing=down": {
+    "facing=down,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite",
+      "x": 180
+    },
+    "facing=down,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper",
+      "x": 180
+    },
+    "facing=down,housing=default": {
       "model": "lightworks:block/rotating_beacon/base",
       "x": 180
     },
-    "facing=east": {
+    "facing=down,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron",
+      "x": 180
+    },
+    "facing=east,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=default": {
       "model": "lightworks:block/rotating_beacon/base",
       "x": 90,
       "y": 90
     },
-    "facing=north": {
+    "facing=east,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite",
+      "x": 90
+    },
+    "facing=north,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper",
+      "x": 90
+    },
+    "facing=north,housing=default": {
       "model": "lightworks:block/rotating_beacon/base",
       "x": 90
     },
-    "facing=south": {
+    "facing=north,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron",
+      "x": 90
+    },
+    "facing=south,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=default": {
       "model": "lightworks:block/rotating_beacon/base",
       "x": 90,
       "y": 180
     },
-    "facing=up": {
+    "facing=south,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite"
+    },
+    "facing=up,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper"
+    },
+    "facing=up,housing=default": {
       "model": "lightworks:block/rotating_beacon/base"
     },
-    "facing=west": {
+    "facing=up,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron"
+    },
+    "facing=west,housing=andesite": {
+      "model": "lightworks:block/rotating_beacon/base_andesite",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=copper": {
+      "model": "lightworks:block/rotating_beacon/base_copper",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=default": {
       "model": "lightworks:block/rotating_beacon/base",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=industrial_iron": {
+      "model": "lightworks:block/rotating_beacon/base_industrial_iron",
       "x": 90,
       "y": 270
     }

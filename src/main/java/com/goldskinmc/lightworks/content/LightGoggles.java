@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content;
 
+import net.minecraft.world.level.block.state.BlockState;
 import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.host.SableHost;
 import java.util.List;
@@ -29,6 +30,14 @@ public final class LightGoggles {
                         .withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(" "))
                 .append(Component.translatable("lightworks.goggles." + key, args).withStyle(colour)));
+    }
+
+    /** The light's housing ({@link Housing}), when it has one. */
+    public static void housing(List<Component> tooltip, BlockState block) {
+        if (block.hasProperty(Housing.PROPERTY) && block.getValue(Housing.PROPERTY) != Housing.DEFAULT) {
+            line(tooltip, "housing", ChatFormatting.AQUA,
+                    Component.translatable("lightworks.housing." + block.getValue(Housing.PROPERTY).getSerializedName()));
+        }
     }
 
     /** A hint shown while sneaking, dark grey like Create's. */

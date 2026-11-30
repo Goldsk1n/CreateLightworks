@@ -1,5 +1,9 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.state.StateDefinition;
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.registry.LightworksBlockEntities;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
@@ -32,6 +36,13 @@ public class RotatingBeaconBlock extends DirectionalKineticBlock implements IBE<
 
     public RotatingBeaconBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(Housing.PROPERTY, Housing.DEFAULT));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(Housing.PROPERTY);
     }
 
     @Override
@@ -60,12 +71,23 @@ public class RotatingBeaconBlock extends DirectionalKineticBlock implements IBE<
         return Shapes.empty();
     }
 
-    /** Dyes tint the lens and beam. */
+    /** A casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hitResult) {
+        ItemInteractionResult housed = Housing.apply(stack, state, level, pos);
+        if (housed != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return housed;
+        }
         return onBlockEntityUseItemOn(level, pos, light -> Dyeing.use(stack, level, pos, player, light, light.lightState()));
     }
+
+    /** Sneak + Wrench takes a housing off first ({@link Housing#remove}); on a plain light it picks the light up. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return Housing.remove(state, context) ? InteractionResult.SUCCESS : super.onSneakWrenched(state, context);
+    }
+
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, BlockPos neighbourPos,

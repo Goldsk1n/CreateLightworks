@@ -1,53 +1,209 @@
 {
   "variants": {
-    "facing=down,on_head=false": {
-      "model": "lightworks:block/floodlight/base",
+    "facing=down,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite",
       "x": 180
     },
-    "facing=down,on_head=true": {
+    "facing=down,housing=andesite,on_head=true": {
       "model": "lightworks:block/floodlight/no_base",
       "x": 180
     },
-    "facing=east,on_head=false": {
+    "facing=down,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper",
+      "x": 180
+    },
+    "facing=down,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 180
+    },
+    "facing=down,housing=default,on_head=false": {
+      "model": "lightworks:block/floodlight/base",
+      "x": 180
+    },
+    "facing=down,housing=default,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 180
+    },
+    "facing=down,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron",
+      "x": 180
+    },
+    "facing=down,housing=industrial_iron,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 180
+    },
+    "facing=east,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=andesite,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=default,on_head=false": {
       "model": "lightworks:block/floodlight/base",
       "x": 90,
       "y": 90
     },
-    "facing=east,on_head=true": {
+    "facing=east,housing=default,on_head=true": {
       "model": "lightworks:block/floodlight/no_base",
       "x": 90,
       "y": 90
     },
-    "facing=north,on_head=false": {
-      "model": "lightworks:block/floodlight/base",
+    "facing=east,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,housing=industrial_iron,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite",
       "x": 90
     },
-    "facing=north,on_head=true": {
+    "facing=north,housing=andesite,on_head=true": {
       "model": "lightworks:block/floodlight/no_base",
       "x": 90
     },
-    "facing=south,on_head=false": {
+    "facing=north,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper",
+      "x": 90
+    },
+    "facing=north,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90
+    },
+    "facing=north,housing=default,on_head=false": {
+      "model": "lightworks:block/floodlight/base",
+      "x": 90
+    },
+    "facing=north,housing=default,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90
+    },
+    "facing=north,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron",
+      "x": 90
+    },
+    "facing=north,housing=industrial_iron,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90
+    },
+    "facing=south,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=andesite,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,housing=default,on_head=false": {
       "model": "lightworks:block/floodlight/base",
       "x": 90,
       "y": 180
     },
-    "facing=south,on_head=true": {
+    "facing=south,housing=default,on_head=true": {
       "model": "lightworks:block/floodlight/no_base",
       "x": 90,
       "y": 180
     },
-    "facing=up,on_head=false": {
-      "model": "lightworks:block/floodlight/base"
+    "facing=south,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron",
+      "x": 90,
+      "y": 180
     },
-    "facing=up,on_head=true": {
+    "facing=south,housing=industrial_iron,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite"
+    },
+    "facing=up,housing=andesite,on_head=true": {
       "model": "lightworks:block/floodlight/no_base"
     },
-    "facing=west,on_head=false": {
+    "facing=up,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper"
+    },
+    "facing=up,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base"
+    },
+    "facing=up,housing=default,on_head=false": {
+      "model": "lightworks:block/floodlight/base"
+    },
+    "facing=up,housing=default,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base"
+    },
+    "facing=up,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron"
+    },
+    "facing=up,housing=industrial_iron,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base"
+    },
+    "facing=west,housing=andesite,on_head=false": {
+      "model": "lightworks:block/floodlight/base_andesite",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=andesite,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=copper,on_head=false": {
+      "model": "lightworks:block/floodlight/base_copper",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=copper,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=default,on_head=false": {
       "model": "lightworks:block/floodlight/base",
       "x": 90,
       "y": 270
     },
-    "facing=west,on_head=true": {
+    "facing=west,housing=default,on_head=true": {
+      "model": "lightworks:block/floodlight/no_base",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=industrial_iron,on_head=false": {
+      "model": "lightworks:block/floodlight/base_industrial_iron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,housing=industrial_iron,on_head=true": {
       "model": "lightworks:block/floodlight/no_base",
       "x": 90,
       "y": 270

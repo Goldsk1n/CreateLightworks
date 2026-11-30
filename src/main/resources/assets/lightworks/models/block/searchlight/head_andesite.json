@@ -1,0 +1,272 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "sheet": "lightworks:block/searchlight_andesite",
+    "particle": "create:block/brass_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        4,
+        5
+      ],
+      "to": [
+        11,
+        13,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12.0,
+            0.0,
+            15.0,
+            4.5
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            12.0,
+            0.0,
+            15.0,
+            4.5
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            12.0,
+            0.0,
+            15.0,
+            4.5
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            12.0,
+            0.0,
+            15.0,
+            4.5
+          ],
+          "texture": "#sheet"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            10.0,
+            7.0,
+            13.0
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        13,
+        4
+      ],
+      "to": [
+        12,
+        15,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            6.0,
+            4.0,
+            10.0
+          ],
+          "texture": "#sheet"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            6.0,
+            8.0,
+            10.0
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7,
+        7
+      ],
+      "to": [
+        5,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            10.0,
+            14.0,
+            11.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            10.0,
+            14.0,
+            11.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "up": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "down": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        7,
+        7
+      ],
+      "to": [
+        12,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            10.0,
+            14.0,
+            11.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            10.0,
+            14.0,
+            11.0,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "up": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        },
+        "down": {
+          "uv": [
+            11.0,
+            14.0,
+            11.5,
+            15.0
+          ],
+          "texture": "#sheet"
+        }
+      }
+    }
+  ]
+}

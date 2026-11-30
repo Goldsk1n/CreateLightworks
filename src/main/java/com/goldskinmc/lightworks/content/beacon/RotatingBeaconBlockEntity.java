@@ -205,6 +205,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
         LightGoggles.power(tooltip, state, power, level, worldPosition);
+        LightGoggles.housing(tooltip, getBlockState());
         if (isPlayerSneaking) {
             LightGoggles.hint(tooltip, "beacon");
             LightGoggles.hint(tooltip, "dye");

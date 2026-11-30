@@ -32,6 +32,11 @@ public final class LightworksLang {
         add("lightworks.goggles.power_short.label", "Power:");
         add("lightworks.goggles.power_short", "too little, %s%% bright; full light takes %s FE a tick");
         add("lightworks.tooltip.needs_power", "Needs FE power in this world");
+        add("lightworks.goggles.housing.label", "Housing:");
+        add("lightworks.goggles.housing", "%s");
+        add("lightworks.housing.industrial_iron", "Industrial Iron");
+        add("lightworks.housing.andesite", "Andesite");
+        add("lightworks.housing.copper", "Copper");
         add("lightworks.goggles.power_vehicle.label", "Power:");
         add("lightworks.goggles.power_vehicle", "none needed on a vehicle");
         add("lightworks.aim.pan", "Pan");
@@ -136,21 +141,26 @@ public final class LightworksLang {
         String dims = "_Dims_; a full signal turns it off.";
         String aim = "When R-click is held on Pan or Tilt";
         String dye = "When R-clicked with Dye";
+        Line casing = action("When R-clicked with a casing",
+                "Gives it an _andesite_, _copper_ or _industrial iron_ finish. Sneak + Wrench takes it off.");
         tooltip("searchlight", "A long, narrow _beam_, bright to _32 blocks_. Keeps working on contraptions and vehicles.",
                 behaviour("When placed", placed),
                 behaviour("When powered by Redstone", dims),
                 action(aim, "_Aims_ it."),
-                action(dye, "Colours the beam."));
+                action(dye, "Colours the beam."),
+                casing);
         tooltip("floodlight", "A wide _cone_ that lights an area, bright to _12 blocks_.",
                 behaviour("When placed", placed),
                 behaviour("When powered by Redstone", dims),
                 action(aim, "_Aims_ it."),
-                action(dye, "Colours the beam."));
+                action(dye, "Colours the beam."),
+                casing);
         tooltip("headlight", "A short, wide _beam_ for vehicles. On the move it lights only while _leading_.",
                 behaviour("When placed", placed),
                 behaviour("When powered by Redstone", "_Dims_, and keeps it lit _both ways_ on a vehicle."),
                 action(aim, "_Aims_ it."),
-                action(dye, "Colours the beam."));
+                action(dye, "Colours the beam."),
+                casing);
         tooltip("pan_tilt_head", "Turns a _Searchlight_, _Floodlight_ or _Headlight_ placed on top.",
                 behaviour("When rotated", "_Pans_ the light with the shaft."),
                 behaviour("When powered by Redstone", "_Tilts_ it up 6° per signal level."),
@@ -159,14 +169,17 @@ public final class LightworksLang {
         tooltip("rotating_beacon", "Two opposite _beams_ that turn with the shaft.",
                 behaviour("When stopped", "Lights where its beams land."),
                 behaviour("When powered by Redstone", dims),
-                action(dye, "Colours the beams."));
+                action(dye, "Colours the beams."),
+                casing);
         tooltip("warning_light", "An _amber_ lamp that blinks, pulses, flashes or strobes.",
                 behaviour("When powered by Redstone", dims),
                 action("When R-click is held on the box", "Picks the _pattern_; the lower row runs _only at night_."),
-                action(dye, "Changes its colour."));
+                action(dye, "Changes its colour."),
+                casing);
         tooltip("tail_light", "A red lamp that _brightens_ when its vehicle slows.",
                 behaviour("When powered by Redstone", dims),
-                action(dye, "Changes its colour."));
+                action(dye, "Changes its colour."),
+                casing);
         tooltip("beam_sensor", "Gives a _redstone signal_ while a Lightworks beam hits its lens.",
                 behaviour("When lit", "_Stronger_ for brighter beams. Powers its mount like a lever."),
                 action(dye, "Senses only that _colour_."));

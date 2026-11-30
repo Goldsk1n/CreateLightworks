@@ -1,5 +1,8 @@
 package com.goldskinmc.lightworks.content.signal;
 
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionResult;
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
@@ -51,7 +54,8 @@ public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampB
         this.blockEntityType = blockEntityType;
         this.shape = VoxelShaper.forDirectional(upShape, Direction.UP);
         this.codec = simpleCodec(p -> new SignalLampBlock(p, lightType, blockEntityType, upShape));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(LIGHT, lightType.placedLight()));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(LIGHT, lightType.placedLight())
+                .setValue(Housing.PROPERTY, Housing.DEFAULT));
     }
 
     public LightType lightType() {
@@ -65,7 +69,7 @@ public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIGHT);
+        builder.add(FACING, LIGHT, Housing.PROPERTY);
     }
 
     @Override
@@ -73,12 +77,23 @@ public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampB
         return defaultBlockState().setValue(FACING, context.getClickedFace());
     }
 
-    /** Dyes tint the lens and beam. */
+    /** A casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hitResult) {
+        ItemInteractionResult housed = Housing.apply(stack, state, level, pos);
+        if (housed != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return housed;
+        }
         return onBlockEntityUseItemOn(level, pos, light -> Dyeing.use(stack, level, pos, player, light, light.lightState()));
     }
+
+    /** Sneak + Wrench takes a housing off first ({@link Housing#remove}); on a plain light it picks the light up. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return Housing.remove(state, context) ? InteractionResult.SUCCESS : IWrenchable.super.onSneakWrenched(state, context);
+    }
+
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, BlockPos neighbourPos,

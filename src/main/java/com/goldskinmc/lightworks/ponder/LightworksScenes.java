@@ -1,5 +1,7 @@
 package com.goldskinmc.lightworks.ponder;
 
+import com.simibubi.create.AllBlocks;
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.Lightworks;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.content.LightState;
@@ -158,6 +160,20 @@ final class LightworksScenes {
         dye(scene, util, light, DyeColor.LIGHT_BLUE);
         scene.overlay().showText(60).attachKeyFrame().sharedText("dye").placeNearTarget().pointAt(top);
         scene.idle(70);
+
+        // Housings (Housing): every light that takes one shows it here, once
+        scene.overlay().showControls(top, Pointing.DOWN, 40).rightClick().withItem(AllBlocks.COPPER_CASING.asStack());
+        scene.idle(7);
+        scene.world().modifyBlock(light, state -> state.setValue(Housing.PROPERTY, Housing.COPPER), false);
+        scene.overlay().showText(60).attachKeyFrame().text("A casing gives it that metal's finish").placeNearTarget()
+                .pointAt(top);
+        scene.idle(70);
+        scene.overlay().showControls(top, Pointing.DOWN, 40).rightClick().whileSneaking()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(7);
+        scene.world().modifyBlock(light, state -> state.setValue(Housing.PROPERTY, Housing.DEFAULT), false);
+        scene.overlay().showText(50).text("Sneak + Wrench takes it off").placeNearTarget().pointAt(top);
+        scene.idle(60);
         scene.overlay().showText(80)
                 .text("On moving vehicles, the beam still lands where it points")
                 .placeNearTarget()

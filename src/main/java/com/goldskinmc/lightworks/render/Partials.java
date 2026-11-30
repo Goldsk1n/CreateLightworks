@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.render;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.Lightworks;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,9 +28,23 @@ public final class Partials {
     };
     private static final Map<String, ModelResourceLocation> MODELS = new LinkedHashMap<>();
 
+    /** Parts that carry brass, drawn again in each housing's metal ({@link Housing#part}). */
+    private static final String[] HOUSED = {
+            "searchlight/base", "searchlight/yoke", "searchlight/head",
+            "floodlight/base", "floodlight/yoke", "floodlight/head",
+            "headlight/base", "headlight/head",
+            "rotating_beacon/rotor",
+    };
+
     static {
         for (String path : PATHS) {
             MODELS.put(path, ModelResourceLocation.standalone(Lightworks.id("block/" + path)));
+        }
+        for (String path : HOUSED) {
+            for (Housing housing : Housing.values()) {
+                String part = housing.part(path);
+                MODELS.put(part, ModelResourceLocation.standalone(Lightworks.id("block/" + part)));
+            }
         }
     }
 

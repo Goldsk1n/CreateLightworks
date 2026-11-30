@@ -465,6 +465,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
         LightGoggles.power(tooltip, state, power, level, worldPosition);
+        LightGoggles.housing(tooltip, getBlockState());
         if (type.followsMotion()) {
             LightGoggles.line(tooltip, state.signal() == 0 ? "headlight_auto" : "headlight_manual", ChatFormatting.AQUA);
         }

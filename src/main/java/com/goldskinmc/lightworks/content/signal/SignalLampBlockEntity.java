@@ -319,6 +319,7 @@ public class SignalLampBlockEntity extends SmartBlockEntity
         LightGoggles.title(tooltip, getBlockState().getBlock().getName());
         LightGoggles.brightness(tooltip, state);
         LightGoggles.power(tooltip, state, power, level, worldPosition);
+        LightGoggles.housing(tooltip, getBlockState());
         if (type.kind() == LightType.Kind.WARNING) {
             LightGoggles.line(tooltip, "pattern", ChatFormatting.AQUA,
                     PatternBoard.named(Component.translatable(pattern().getTranslationKey()), state.nightOnly()));

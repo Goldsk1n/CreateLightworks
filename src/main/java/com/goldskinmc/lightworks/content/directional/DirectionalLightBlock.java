@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadBlock;
 import com.mojang.serialization.MapCodec;
@@ -42,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * A light is placed level: on a floor or ceiling turned the way the player faces, on a wall straight out.
  * From there it is aimed on its Pan and Tilt value boards ({@link AimBoard}). A Wrench does nothing but
- * pick it up when sneaking, as usual.
+ * pick it up when sneaking, as usual, or take off its housing first ({@link Housing}).
  */
 public class DirectionalLightBlock extends DirectionalBlock implements IBE<DirectionalLightBlockEntity>, IWrenchable {
     /** Mounted on a Pan-Tilt Head: the base leaves the block model, and the renderer turns it with the head. */
@@ -61,7 +62,8 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
         this.blockEntityType = blockEntityType;
         this.shape = VoxelShaper.forDirectional(upShape, Direction.UP);
         this.codec = simpleCodec(p -> new DirectionalLightBlock(p, lightType, blockEntityType, upShape));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ON_HEAD, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ON_HEAD, false)
+                .setValue(Housing.PROPERTY, Housing.DEFAULT));
     }
 
     public LightType lightType() {
@@ -75,7 +77,7 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ON_HEAD);
+        builder.add(FACING, ON_HEAD, Housing.PROPERTY);
     }
 
     @Override
@@ -112,12 +114,23 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
         return InteractionResult.PASS;
     }
 
-    /** Dyes tint the lens and beam. */
+    /** A casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hitResult) {
+        ItemInteractionResult housed = Housing.apply(stack, state, level, pos);
+        if (housed != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return housed;
+        }
         return onBlockEntityUseItemOn(level, pos, light -> Dyeing.use(stack, level, pos, player, light, light.lightState()));
     }
+
+    /** Sneak + Wrench takes a housing off first ({@link Housing#remove}); on a plain light it picks the light up. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return Housing.remove(state, context) ? InteractionResult.SUCCESS : IWrenchable.super.onSneakWrenched(state, context);
+    }
+
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, BlockPos neighbourPos,

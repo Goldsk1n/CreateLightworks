@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
 import com.goldskinmc.lightworks.render.KineticParts;
@@ -31,7 +32,8 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
         int rgb = beacon.lightState().rgb(beacon.lightType());
         float lit = inContraption ? -1 : beacon.beams()[0].beam().brightness() / 15f;
         KineticParts.shaftHalf(beacon, beacon.facing().getOpposite(), poseStack, buffers, packedLight);
-        renderRotor(poseStack, buffers, beacon.facing(), beacon.angle(partialTick), rgb, lit, packedLight, true);
+        renderRotor(poseStack, buffers, beacon.getBlockState().getValue(Housing.PROPERTY), beacon.facing(),
+                beacon.angle(partialTick), rgb, lit, packedLight, true);
         if (inContraption) {
             return;
         }
@@ -49,14 +51,14 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
      * @param lit   lens brightness 0 to 1, or negative to leave the lenses out
      * @param rotor false to draw only the lenses (contraptions, where the block entity copy draws the rotor)
      */
-    static void renderRotor(PoseStack poseStack, MultiBufferSource buffers, Direction facing, float angle, int rgb,
-            float lit, int packedLight, boolean rotor) {
+    static void renderRotor(PoseStack poseStack, MultiBufferSource buffers, Housing housing, Direction facing,
+            float angle, int rgb, float lit, int packedLight, boolean rotor) {
         poseStack.pushPose();
         MountFrame.enter(poseStack, facing);
         MountFrame.yaw(poseStack, angle);
         MountFrame.toCorner(poseStack);
         if (rotor) {
-            PartRenderer.solid(poseStack, buffers, Partials.get("rotating_beacon/rotor"), packedLight);
+            PartRenderer.solid(poseStack, buffers, Partials.get(housing.part("rotating_beacon/rotor")), packedLight);
         }
         if (lit >= 0) {
             PartRenderer.lens(poseStack, buffers, "rotating_beacon/lens", rgb, lit, packedLight);
