@@ -135,7 +135,9 @@ public final class BeamVisual {
      */
     public static void render(PoseStack poseStack, MultiBufferSource buffers, Vector3f lens, Vector3f axis,
             ClientBeam beam, int rgb) {
-        if (LateBeams.capturing()) {
+        // The late pass redraws the world's beams after the level; a Ponder scene's draw at once, or they were taken
+        // into the world's pass and never shown (with Create: Sky or Atmospherics loaded, or under a shader pack)
+        if (!beam.preview() && LateBeams.capturing()) {
             LateBeams.record(poseStack, lens, axis, beam, rgb);
             return;
         }

@@ -21,6 +21,8 @@
   head, on the goggles or, with a helmet on, on the helmet's brow (asked for on Discord). When the headgear in the
   helmet slot has a headlamp too, that one is used and the one in the Curios slot is not drawn. Hiding the slot in the
   Curios screen hides the lamp too, not its light.
+- Ponder scenes show their beams again under shader packs, and with Create: Sky or Create: Atmospherics loaded: the
+  pass that draws the world's beams last had taken the scenes' beams too, and drew them nowhere.
 - With Create: Sky, its clouds no longer cover the beams in front of them, and with Create: Atmospherics, its waves no
   longer wash out a beam shining over the sea: the beams are now drawn after both, as under shader packs (client config
   `beamsAfterShaderPack` covers this too). As there, beams also show at full strength through water and glass, and a
