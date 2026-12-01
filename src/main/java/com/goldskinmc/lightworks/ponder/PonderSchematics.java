@@ -119,6 +119,14 @@ public final class PonderSchematics implements DataProvider {
         warning.lamp(Layouts.Warning.LAMP, LightworksBlocks.WARNING_LIGHT.getDefaultState(), Direction.UP);
         all.add(warning);
 
+        Schematic housing = new Schematic("housing", Layouts.Housing.SIZE, 4);
+        housing.fill(Layouts.Housing.WALL_FROM, Layouts.Housing.WALL_TO, Blocks.STONE_BRICKS.defaultBlockState());
+        housing.light(Layouts.Housing.SEARCHLIGHT, LightworksBlocks.SEARCHLIGHT.getDefaultState(), Direction.UP,
+                aimAt(Layouts.Housing.SEARCHLIGHT, Direction.UP, face(Layouts.Housing.TARGET, Direction.WEST)));
+        housing.lamp(Layouts.Housing.WARNING, LightworksBlocks.WARNING_LIGHT.getDefaultState(), Direction.UP);
+        housing.light(Layouts.Housing.BEACON, LightworksBlocks.ROTATING_BEACON.getDefaultState(), Direction.UP, null);
+        all.add(housing);
+
         Schematic edge = new Schematic("edge_light", Layouts.Edge.SIZE, 3);
         edge.fill(Layouts.Edge.STRIP_FROM, Layouts.Edge.STRIP_TO, Blocks.GRAY_CARPET.defaultBlockState());
         for (BlockPos pos : Layouts.Edge.LEFT) {

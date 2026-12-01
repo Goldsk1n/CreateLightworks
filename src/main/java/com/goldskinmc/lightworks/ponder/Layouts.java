@@ -86,6 +86,17 @@ final class Layouts {
         static final BlockPos WALL_TO = new BlockPos(6, 3, 4);
     }
 
+    /** Housings: three lights in a row before a wall. */
+    static final class Housing {
+        static final int SIZE = 7;
+        static final BlockPos SEARCHLIGHT = new BlockPos(1, 1, 1);
+        static final BlockPos WARNING = new BlockPos(1, 1, 3);
+        static final BlockPos BEACON = new BlockPos(1, 1, 5);
+        static final BlockPos WALL_FROM = new BlockPos(6, 1, 0);
+        static final BlockPos WALL_TO = new BlockPos(6, 2, 2);
+        static final BlockPos TARGET = new BlockPos(6, 2, 1);
+    }
+
     /** The Flashlight's scene: items on a bare plate, and a water cauldron that comes up to wash one. */
     static final class Flashlight {
         static final int SIZE = 3;

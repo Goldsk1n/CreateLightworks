@@ -77,6 +77,12 @@ final class LightworksScenes {
         scenes.forComponents(LightworksBlocks.BEAM_SENSOR)
                 .addStoryBoard("beam_sensor", LightworksScenes::beamSensor, LIGHTS);
         scenes.forComponents(LightworksItems.FLASHLIGHT).addStoryBoard("flashlight", LightworksScenes::flashlight, LIGHTS);
+        // A second scene for every light that takes a housing, and under the casings that give one, as Create shows its
+        // encasing scene under shafts and casings
+        scenes.forComponents(LightworksBlocks.SEARCHLIGHT, LightworksBlocks.FLOODLIGHT, LightworksBlocks.HEADLIGHT,
+                        LightworksBlocks.ROTATING_BEACON, LightworksBlocks.WARNING_LIGHT, LightworksBlocks.TAIL_LIGHT,
+                        AllBlocks.ANDESITE_CASING, AllBlocks.COPPER_CASING, AllBlocks.INDUSTRIAL_IRON_BLOCK)
+                .addStoryBoard("housing", LightworksScenes::housing, LIGHTS);
     }
 
     static void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
@@ -161,25 +167,91 @@ final class LightworksScenes {
         scene.overlay().showText(60).attachKeyFrame().sharedText("dye").placeNearTarget().pointAt(top);
         scene.idle(70);
 
-        // Housings (Housing): every light that takes one shows it here, once
-        scene.overlay().showControls(top, Pointing.DOWN, 40).rightClick().withItem(AllBlocks.COPPER_CASING.asStack());
-        scene.idle(7);
-        scene.world().modifyBlock(light, state -> state.setValue(Housing.PROPERTY, Housing.COPPER), false);
-        scene.overlay().showText(60).attachKeyFrame().text("A casing gives it that metal's finish").placeNearTarget()
-                .pointAt(top);
-        scene.idle(70);
-        scene.overlay().showControls(top, Pointing.DOWN, 40).rightClick().whileSneaking()
-                .withItem(AllItems.WRENCH.asStack());
-        scene.idle(7);
-        scene.world().modifyBlock(light, state -> state.setValue(Housing.PROPERTY, Housing.DEFAULT), false);
-        scene.overlay().showText(50).text("Sneak + Wrench takes it off").placeNearTarget().pointAt(top);
-        scene.idle(60);
         scene.overlay().showText(80)
                 .text("On moving vehicles, the beam still lands where it points")
                 .placeNearTarget()
                 .pointAt(top);
         scene.idle(90);
         scene.markAsFinished();
+    }
+
+    /** Housings ({@link Housing}): a casing gives a light its metal's finish, for free; sneak + Wrench takes it off. */
+    static void housing(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("housing", "Housing a light");
+        scene.configureBasePlate(0, 0, Layouts.Housing.SIZE);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos searchlight = Layouts.Housing.SEARCHLIGHT;
+        BlockPos warning = Layouts.Housing.WARNING;
+        BlockPos beacon = Layouts.Housing.BEACON;
+        // Unlit, so its finish is what catches the eye, not its beams
+        edit(scene, util, beacon, RotatingBeaconBlockEntity.class, state -> state.setBrightness(0));
+        scene.world().showSection(util.select().fromTo(Layouts.Housing.WALL_FROM, Layouts.Housing.WALL_TO), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(searchlight), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(warning), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(beacon), Direction.DOWN);
+        scene.idle(20);
+
+        Vec3 searchlightTop = util.vector().topOf(searchlight);
+        scene.overlay().showText(60)
+                .text("Lights can take the finish of Create's casings")
+                .placeNearTarget()
+                .pointAt(searchlightTop);
+        scene.idle(70);
+
+        scene.overlay().showControls(searchlightTop, Pointing.DOWN, 40).rightClick()
+                .withItem(AllBlocks.ANDESITE_CASING.asStack());
+        scene.idle(7);
+        house(scene, searchlight, Housing.ANDESITE);
+        scene.overlay().showText(60)
+                .attachKeyFrame()
+                .text("Right-click one with a casing to put it on")
+                .placeNearTarget()
+                .pointAt(searchlightTop);
+        scene.idle(70);
+
+        Vec3 warningTop = util.vector().topOf(warning).add(0, -0.375, 0);
+        scene.overlay().showControls(warningTop, Pointing.DOWN, 30).rightClick()
+                .withItem(AllBlocks.COPPER_CASING.asStack());
+        scene.idle(7);
+        house(scene, warning, Housing.COPPER);
+        scene.idle(30);
+
+        Vec3 beaconTop = util.vector().topOf(beacon).add(0, -0.2, 0);
+        scene.overlay().showControls(beaconTop, Pointing.DOWN, 40).rightClick()
+                .withItem(AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack());
+        scene.idle(7);
+        house(scene, beacon, Housing.INDUSTRIAL_IRON);
+        scene.overlay().showText(50)
+                .text("An Industrial Iron Block works too")
+                .placeNearTarget()
+                .pointAt(beaconTop);
+        scene.idle(60);
+        scene.overlay().showText(50)
+                .text("The casing is not used up")
+                .placeNearTarget()
+                .pointAt(warningTop);
+        scene.idle(60);
+
+        scene.overlay().showControls(searchlightTop, Pointing.DOWN, 40).rightClick().whileSneaking()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(7);
+        house(scene, searchlight, Housing.DEFAULT);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .text("Sneak + Wrench takes it off")
+                .placeNearTarget()
+                .pointAt(searchlightTop);
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    private static void house(CreateSceneBuilder scene, BlockPos light, Housing housing) {
+        scene.world().modifyBlock(light, state -> state.setValue(Housing.PROPERTY, housing), false);
     }
 
     static void floodlight(SceneBuilder builder, SceneBuildingUtil util) {
