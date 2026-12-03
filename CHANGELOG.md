@@ -39,6 +39,8 @@
   within a few blocks of your eyes and only showed from afar.
 - Under shader packs, and with Create: Sky or Create: Atmospherics, a beam passing behind a light, or behind a player
   holding a Flashlight, no longer shows through the lamp.
+- With Entity Culling and mods built on it, such as Nowheel, a beam no longer disappears when a block hides its lamp:
+  lights with beams are on Entity Culling's whitelist.
 
 ## 1.1.0 (2026-11-26)
 
