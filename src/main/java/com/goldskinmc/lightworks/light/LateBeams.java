@@ -6,6 +6,7 @@ import com.goldskinmc.lightworks.compat.Shaders;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -130,6 +132,15 @@ public final class LateBeams {
         buffers.endBatch(Sheets.translucentItemSheet());
     }
 
+    /** Loads this pass's shader (the hand's depth under shader packs, {@link SolidDepth#stampHand}). Mod bus. */
+    public static void registerShaders(RegisterShadersEvent event) {
+        try {
+            SolidDepth.registerShaders(event);
+        } catch (IOException e) {
+            Lightworks.LOGGER.warn("Lightworks: could not load the hand depth shader; beams may cover the hand under shader packs", e);
+        }
+    }
+
     /** Called right after the level is drawn (the shader pack's final pass included), before the hand and the GUI. */
     public static void drawRecorded() {
         hookSeen = true;
@@ -150,8 +161,16 @@ public final class LateBeams {
             // The colour and spot layers, off under shader packs otherwise, on the finished picture as without one; first,
             // against the final depth, so that as without a pack they stay off faces behind glass and water
             ProjectedTint.drawSafely(camera, new PoseStack(), partialTick);
-            // The beams against the depth from before translucent blocks, so they show through glass and water as usual
+            // The beams against the depth from before translucent blocks, so they show through glass and water as usual,
+            // and under a shader pack, which drew the first-person hand into the level, with the hand put back into it
+            boolean pack = Shaders.inUse();
+            if (pack) {
+                SolidDepth.takeHand(mc.getMainRenderTarget());
+            }
             SolidDepth.putBack(mc.getMainRenderTarget());
+            if (pack) {
+                SolidDepth.stampHand(mc.getMainRenderTarget());
+            }
             MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
             PoseStack poseStack = new PoseStack();
             for (Recorded beam : FRAME) {

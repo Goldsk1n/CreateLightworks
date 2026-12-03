@@ -41,6 +41,7 @@
   holding a Flashlight, no longer shows through the lamp.
 - With Entity Culling and mods built on it, such as Nowheel, a beam no longer disappears when a block hides its lamp:
   lights with beams are on Entity Culling's whitelist.
+- Under shader packs, beams no longer show through your first-person hand or what it holds.
 
 ## 1.1.0 (2026-11-26)
 

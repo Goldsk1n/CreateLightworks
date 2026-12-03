@@ -1,0 +1,10 @@
+{
+    "vertex": "lightworks:hand_depth",
+    "fragment": "lightworks:hand_depth",
+    "samplers": [
+        { "name": "Sampler0" }
+    ],
+    "uniforms": [
+        { "name": "HandLimit", "type": "float", "count": 1, "values": [ 0.56 ] }
+    ]
+}

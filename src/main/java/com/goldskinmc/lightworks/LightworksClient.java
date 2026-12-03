@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks;
 
 import com.goldskinmc.lightworks.compat.EntityCulling;
+import com.goldskinmc.lightworks.light.LateBeams;
 import com.goldskinmc.lightworks.ponder.LightworksPonder;
 import com.goldskinmc.lightworks.render.Partials;
 import net.neoforged.api.distmarker.Dist;
@@ -37,6 +38,7 @@ public final class LightworksClient {
                 event -> event.registerItem(new FlashlightHand(), LightworksItems.FLASHLIGHT.get()));
         modBus.addListener(FMLClientSetupEvent.class, event -> LightworksPonder.registerPlugin());
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(EntityCulling::whitelistBeamLights));
+        modBus.addListener(LateBeams::registerShaders);
         container.registerConfig(ModConfig.Type.CLIENT, LightworksClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     }
