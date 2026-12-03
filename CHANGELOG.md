@@ -31,6 +31,14 @@
 - The lit square and dye colour of lights that stand still cost far less: they are kept on the graphics card and drawn
   from there, rather than written out again every frame. Ten Floodlights, two of them dyed, took 8.6 ms of every frame
   on the game's render thread, now 0.25 ms. Moving lights still write theirs every frame, as they move.
+- Another player's lit Flashlight or headlamp pointed your way now glows at you, so it no longer looks switched off
+  from a few blocks away. Aimed far or into the open, a carried lamp's visible beam thins out into the air before its
+  end, rather than running on at full strength and ending there with its top across the sky.
+- Beams skimming uneven ground, such as snow layers, no longer show dark wedges along their lower side.
+- Standing right beside another player, you now see their Flashlight's or headlamp's beam leave the lamp; it faded out
+  within a few blocks of your eyes and only showed from afar.
+- Under shader packs, and with Create: Sky or Create: Atmospherics, a beam passing behind a light, or behind a player
+  holding a Flashlight, no longer shows through the lamp.
 
 ## 1.1.0 (2026-11-26)
 

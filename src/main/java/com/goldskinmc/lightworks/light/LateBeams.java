@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -88,6 +91,7 @@ public final class LateBeams {
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && active()) {
+            drawPendingSolids();
             // Where the usual beams are drawn: what they are tested against, before glass and water
             SolidDepth.take(Minecraft.getInstance().getMainRenderTarget());
         }
@@ -99,6 +103,31 @@ public final class LateBeams {
             partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             haveMatrices = true;
         }
+    }
+
+    /**
+     * Draws what block entities and entities have queued but the game draws only after translucent blocks, so it is in
+     * the depth copied for the beams: our lights' heads and lenses ({@code RenderType.cutout()}, from their renderers) and
+     * held items such as a Flashlight (the translucent item sheets). Copied without them, a beam passing behind a light
+     * or a raised Flashlight showed through it (owner, Dec 3, with Create: Sky). They are drawn a little earlier than
+     * otherwise, still before glass and water, which are drawn over them as before.
+     */
+    private static void drawPendingSolids() {
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        if (Shaders.inUse()) {
+            // Iris keeps all of it in a buffer of its own until everything is drawn at once: drawing one kind did nothing
+            buffers.endBatch();
+            return;
+        }
+        buffers.endLastBatch();
+        buffers.endBatch(RenderType.cutout());
+        buffers.endBatch(RenderType.cutoutMipped());
+        buffers.endBatch(RenderType.entitySolid(TextureAtlas.LOCATION_BLOCKS));
+        buffers.endBatch(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
+        buffers.endBatch(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        buffers.endBatch(RenderType.entitySmoothCutout(TextureAtlas.LOCATION_BLOCKS));
+        buffers.endBatch(Sheets.translucentCullBlockSheet());
+        buffers.endBatch(Sheets.translucentItemSheet());
     }
 
     /** Called right after the level is drawn (the shader pack's final pass included), before the hand and the GUI. */

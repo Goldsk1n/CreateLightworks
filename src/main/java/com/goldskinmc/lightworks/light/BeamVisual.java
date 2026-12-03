@@ -53,8 +53,19 @@ public final class BeamVisual {
     private static final float INTO_BLOCK = 0.8f;
     /** How far (blocks) a carried lamp's sides fade out past {@link ClientBeam#sideReach}. */
     private static final float SIDE_FADE = 2.5f;
+    /**
+     * A carried lamp's sides never run at full strength past this share of its range, and are gone by the second: aimed
+     * far or into the open they thin out between the two. Faded to the range's end, they still stood in the sky as a
+     * sheet seen from down the beam.
+     */
+    private static final float OPEN_FADE_FROM = 0.4f;
+    private static final float OPEN_FADE_TO = 0.75f;
+    /** ...but the fade starts no nearer than this (blocks), or 0.6 of a shorter range. */
+    private static final float OPEN_FADE_MIN = 10f;
     /** A carried lamp's ray that runs on past {@link ClientBeam#sideReach} as far again plus this (blocks) has no haze. */
     private static final float OVERSHOOT_PAST = 2f;
+    /** A torn side's strip starts at this share of the beam's haze where the shorter ray stopped. */
+    private static final float TORN_SHARE = 0.5f;
     /** Neighbouring rays whose lengths differ by more than this (blocks) are drawn as a torn side. */
     private static final float TORN_LENGTH = 1.5f;
     /** Distance in front of the lens where the beam is at full strength, to compare its falloff against. */
@@ -63,7 +74,15 @@ public final class BeamVisual {
     private static final float NEAR_FADE_START = 0.75f;
     /** ...and from this far on at full strength. */
     private static final float NEAR_FADE_END = 4f;
+    /**
+     * For another player's carried lamp the haze is at full strength from this close: standing beside them, every bit of
+     * their beam in view was within the 4 blocks and it looked switched off (owner, Dec 2). Your own keeps the 4 blocks,
+     * where it stops the beam from the hand filling the view.
+     */
+    private static final float OTHERS_NEAR_FADE_END = 1.5f;
     private static final float NEAR_FLOOR = 0.1f;
+    /** The near fade's end for the beam being drawn; render thread only, set by {@link #draw}. */
+    private static float nearFadeEnd = NEAR_FADE_END;
     /**
      * A side within {@link #NEAR_FADE_END} of the camera is drawn in squares about this big (blocks), each corner faded
      * by its own distance: faded only at its far-off corners, a long side the camera flew through stayed at full haze
@@ -102,6 +121,10 @@ public final class BeamVisual {
     /** Drawn this far in front of the lens, toward the eye, so the lamp's own frame does not cut it. */
     private static final float GLOW_LIFT = 0.3f;
     private static final int GLOW_SEGMENTS = 16;
+    /** A carried lamp's glow shows to an eye this far off where it points (radians), fading to none there. */
+    private static final double CARRIED_GLOW_ANGLE = Math.toRadians(30);
+    /** A carried lamp's glow is at least this big (blocks). */
+    private static final float CARRIED_GLOW_RADIUS = 0.5f;
     /** Brightest share of the glow, its core, out to this fraction of its size. */
     private static final float GLOW_CORE = 0.3f;
 
@@ -143,10 +166,13 @@ public final class BeamVisual {
         }
         if (ClientSafety.works(ClientSafety.BEAMS)) {
             try {
+                nearFadeEnd = beam.shortSides() && !beam.own() ? OTHERS_NEAR_FADE_END : NEAR_FADE_END;
                 draw(poseStack, buffers, lens, axis, beam, rgb);
                 glow(poseStack, buffers, lens, axis, beam, rgb);
             } catch (RuntimeException e) {
                 ClientSafety.failed(ClientSafety.BEAMS, e);
+            } finally {
+                nearFadeEnd = NEAR_FADE_END;
             }
         }
     }
@@ -199,11 +225,22 @@ public final class BeamVisual {
         boolean cut = false;
         float reach = beam.sideReach();
         if (reach > 0) {
-            fadeFrom = reach;
-            fadeTo = reach + SIDE_FADE;
+            // Aimed far or into the open, the sides thin out from partway along the range to its end, rather than running
+            // on to it at full strength and ending there as a wall with the top across the sky (owner, Dec 2, watching
+            // another player's Flashlight). Aimed close, the fade past the landing comes first
+            float range = (float) BeamTrace.range(shape);
+            // At least OPEN_FADE_MIN out where the range allows: a headlamp reaches 16 blocks, and from 0.4 of that its
+            // beam into the sky was gone close by, where the haze near the camera fades too (owner, Dec 2)
+            float openFrom = Math.max(range * OPEN_FADE_FROM, Math.min(OPEN_FADE_MIN, range * 0.6f));
+            float openTo = Math.max(range * OPEN_FADE_TO, Math.min(range, openFrom + 6));
+            fadeFrom = Math.min(reach, openFrom);
+            fadeTo = Math.min(openTo, reach + SIDE_FADE);
+            // Faded that far out, rays that land on something past it fade too: aimed a little up, the lower rays met the
+            // ground far out at full strength beside faded upper ones, and the sides between showed as triangles
+            boolean open = reach > fadeFrom + SIDE_FADE;
             outer = lengths.clone();
             for (int k = 0; k < rays; k++) {
-                if (lengths[k] > fadeFrom && !beam.rimHit(k)) {
+                if (lengths[k] > fadeFrom && (open || !beam.rimHit(k))) {
                     lengths[k] = fadeFrom;
                     cut = true;
                 }
@@ -238,8 +275,9 @@ public final class BeamVisual {
                 continue;
             }
             // One ray stopped on something and its neighbour went on: the face runs to where the first
-            // stopped, then only a strip along the longer ray goes on, fading in from the obstacle (one
-            // skewed face from the obstacle to the far end would lie as a bright sheet along the ground)
+            // stopped, then only a strip along the longer ray goes on, fading in from the obstacle at part of the
+            // beam's haze there (one skewed face from the obstacle to the far end at full haze would lie as a bright
+            // sheet along the ground; from nothing, ground of thin layers left dark wedges in the beam: owner, Dec 2)
             int stop = lengths[a] < lengths[b] ? a : b;
             int go = stop == a ? b : a;
             Vector3f level = new Vector3f(directions[go]).mul(shorter).add(near[go]);
@@ -248,12 +286,13 @@ public final class BeamVisual {
             Vector3f farB = b == go ? level : far[b];
             twoSided(out, pose, near[a], near[b], farB, farA, nearAlpha[a], b == go ? levelAlpha : farAlpha[b],
                     a == go ? levelAlpha : farAlpha[a], red, green, blue, nearAlpha[b]);
-            twoSided(out, pose, far[stop], level, far[go], far[stop], 0, farAlpha[go], 0, red, green, blue,
-                    levelAlpha);
+            float tornAlpha = farAlpha[stop] * TORN_SHARE;
+            twoSided(out, pose, far[stop], level, far[go], far[stop], tornAlpha, farAlpha[go], tornAlpha, red, green,
+                    blue, levelAlpha);
         }
         if (cut) {
-            fringe(out, pose, near, far, directions, lengths, farAlpha, outer, fadeFrom, fadeTo, alpha, shape, red, green,
-                    blue);
+            fringe(out, pose, near, far, directions, lengths, farAlpha, outer, fadeFrom, fadeTo, reach, alpha, shape, red,
+                    green, blue);
         }
         // The lens end, closed so the beam has no dark hole where it starts
         Vector3f c0 = near[0];
@@ -288,7 +327,15 @@ public final class BeamVisual {
         double inBeam = shape.lightInBeam(toEye.x, toEye.y, toEye.z, axis.x, axis.y, axis.z,
                 su[0], su[1], su[2], sv[0], sv[1], sv[2], beam.lensHalf()) / 15;
         toEye.div(distance);
-        float onAxis = (float) Math.pow(Math.max(0, toEye.dot(axis)), 16);
+        float cos = Math.max(0, toEye.dot(axis));
+        if (beam.shortSides()) {
+            // A carried lamp aims where its holder's crosshair meets a block, past a player it points at, and its beam is
+            // narrow close by: looking into another player's lit Flashlight from a few blocks off, the eye was just
+            // outside it and the lamp looked switched off (owner, Dec 2). Its glow shows to anyone it points roughly at
+            double off = Math.acos(Math.min(1, cos)) / CARRIED_GLOW_ANGLE;
+            inBeam = Math.max(inBeam, Mth.clamp(1 - off * off, 0, 1));
+        }
+        float onAxis = (float) Math.pow(cos, 16);
         // Faded by day under open sky as the beam is, never more: a lamp pointed at you still shows in the sun
         float alpha = GLOW_ALPHA * (float) inBeam * beam.brightness() / 15f * (0.35f + 0.65f * onAxis)
                 * (1 - DAY_FADE * daylight() * beam.skyExposure());
@@ -301,6 +348,10 @@ public final class BeamVisual {
             return;
         }
         float radius = (beam.lensHalf() * GLOW_LENS + distance * GLOW_PER_BLOCK) * (0.6f + 0.4f * onAxis);
+        if (beam.shortSides()) {
+            // A Flashlight's lens is small: a glow sized by it hid behind the lamp itself
+            radius = Math.max(radius, CARRIED_GLOW_RADIUS);
+        }
         Vector3f centre = new Vector3f(toEye).mul(Math.min(GLOW_LIFT, distance * 0.5f)).add(lens);
         Vector3f right = new Vector3f(toEye).cross(Math.abs(toEye.y) > 0.99f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0))
                 .normalize();
@@ -359,11 +410,11 @@ public final class BeamVisual {
     /**
      * The part of a carried lamp's sides past {@code fadeFrom}, fading out by {@code fadeTo}: from each ray's end at
      * {@code fadeFrom} on along it, to where it stopped or {@code fadeTo}. A ray that stopped before {@code fadeFrom} has
-     * none, and the fringe beside it fades in from nothing, as a torn side does.
+     * none, and the fringe beside it starts from part of the haze where it stopped, as a torn side does.
      */
     private static void fringe(VertexConsumer out, Matrix4f pose, Vector3f[] near, Vector3f[] far, Vector3f[] directions,
-            float[] lengths, float[] farAlpha, float[] outer, float fadeFrom, float fadeTo, float alpha, ConeFalloff shape,
-            float red, float green, float blue) {
+            float[] lengths, float[] farAlpha, float[] outer, float fadeFrom, float fadeTo, float reach, float alpha,
+            ConeFalloff shape, float red, float green, float blue) {
         int rays = lengths.length;
         Vector3f[] end = new Vector3f[rays];
         float[] innerAlpha = new float[rays];
@@ -376,9 +427,13 @@ public final class BeamVisual {
                 end[k] = new Vector3f(directions[k]).mul(length).add(near[k]);
                 innerAlpha[k] = farAlpha[k];
                 endAlpha[k] = alphaAt(alpha, shape, length) * (fadeTo - length) / (fadeTo - fadeFrom)
-                        * overshoot(outer, k, fadeFrom);
+                        * overshoot(outer, k, reach);
             } else {
+                // Where it stopped, at part of the haze there, as a torn side starts: from nothing, the strip beside a
+                // ray that landed short of the fade was a dark wedge
                 end[k] = far[k];
+                innerAlpha[k] = farAlpha[k] * TORN_SHARE;
+                endAlpha[k] = innerAlpha[k];
             }
         }
         for (int k = 0; k < rays; k++) {
@@ -505,17 +560,17 @@ public final class BeamVisual {
         }
     }
 
-    /** True when some of the side comes within {@link #NEAR_FADE_END} of the camera, where its haze fades. */
+    /** True when some of the side comes within {@link #nearFadeEnd} of the camera, where its haze fades. */
     private static boolean nearCamera(Matrix4f pose, Vector3f viewNormal, Vector3f nearA, Vector3f nearB, Vector3f farB,
             Vector3f farA) {
         // The camera sits at the origin of the space the pose leads to; a side whose plane is that far off is too
-        if (Math.abs(pose.transformPosition(VIEW.set(nearA)).dot(viewNormal)) >= NEAR_FADE_END) {
+        if (Math.abs(pose.transformPosition(VIEW.set(nearA)).dot(viewNormal)) >= nearFadeEnd) {
             return false;
         }
         for (int i = 0; i <= NEAR_SAMPLES; i++) {
             for (int j = 0; j <= NEAR_SAMPLES; j++) {
                 point(VIEW, nearA, nearB, farB, farA, (float) i / NEAR_SAMPLES, (float) j / NEAR_SAMPLES);
-                if (pose.transformPosition(VIEW).length() < NEAR_FADE_END + NEAR_CELL) {
+                if (pose.transformPosition(VIEW).length() < nearFadeEnd + NEAR_CELL) {
                     return true;
                 }
             }
@@ -543,7 +598,7 @@ public final class BeamVisual {
         // Camera-relative position: the poses here only move and turn, so its length is the distance
         Vector3f view = pose.transformPosition(VIEW.set(at));
         float distance = view.length();
-        float near = Mth.clamp((distance - NEAR_FADE_START) / (NEAR_FADE_END - NEAR_FADE_START), 0, 1);
+        float near = Mth.clamp((distance - NEAR_FADE_START) / (nearFadeEnd - NEAR_FADE_START), 0, 1);
         near = NEAR_FLOOR + (1 - NEAR_FLOOR) * near * near * (3 - 2 * near);
         float facing = distance > 1e-4f ? Math.abs(view.dot(normal)) / distance : 1;
         float edge = EDGE_FLOOR + (1 - EDGE_FLOOR) * facing;

@@ -246,10 +246,16 @@ public final class ClientBeam {
         this.shortSides = true;
     }
 
+    /** True for a carried lamp ({@link #endSidesNearLanding}). */
+    public boolean shortSides() {
+        return shortSides;
+    }
+
     /**
      * How far a carried lamp's visible sides run at full strength, eased over a few frames as the centre's landing comes
      * nearer or goes further, so the beam does not jump in length when the crosshair crosses an edge; 0 for every other
-     * light, and while the sides would reach past the beam's range anyway.
+     * light. It may reach past the beam's range: aimed far or into the open, {@code BeamVisual} still thins the sides
+     * out before the range ends (they ran on to it at full strength and ended there as a wall; owner, Dec 2).
      */
     public float sideReach() {
         if (!shortSides || length <= 0) {
@@ -265,7 +271,7 @@ public final class ClientBeam {
             sideReach += (target - sideReach) * (1 - (float) Math.exp(-seconds / SIDE_REACH_EASE));
         }
         sideReachAt = now;
-        return sideReach >= shape.range() ? 0 : sideReach;
+        return sideReach;
     }
 
     /** Which way the side of the beam's square faces, from its last pose ({@link BeamPose#side}); null for the usual. */
@@ -1099,6 +1105,11 @@ public final class ClientBeam {
     /** Marks this the local player's own carried lamp ({@link #own}). */
     public void setOwn(boolean own) {
         this.own = own;
+    }
+
+    /** True for the local player's own carried lamp. */
+    public boolean own() {
+        return own;
     }
 
     public int tintRgb() {
