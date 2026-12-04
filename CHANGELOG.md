@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-04)
 
 - New server config `lightsNeedPower` (off by default), asked for on Discord: placed Searchlights, Floodlights,
   Headlights, Rotating Beacons and Warning, Tail and Brake Lights then need Forge Energy, taken on any side from any
