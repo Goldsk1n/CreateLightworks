@@ -24,6 +24,7 @@ public final class LightworksClientConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITHOUT_BEAMS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITH_PARTICLE_BEAMS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITH_BEACON_BEAMS;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITH_SCALED_RESOLUTION;
     private static final ModConfigSpec.BooleanValue COLOURED_LIGHT;
     private static final ModConfigSpec.BooleanValue LENS_GLOW;
     private static final ModConfigSpec.BooleanValue INSIDE_HAZE;
@@ -64,6 +65,14 @@ public final class LightworksClientConfig {
                 .translation("lightworks.configuration.shaderPacksWithBeaconBeams")
                 .defineListAllowEmpty("shaderPacksWithBeaconBeams", List.of("solas"), () -> "",
                         value -> value instanceof String);
+        SHADER_PACKS_WITH_SCALED_RESOLUTION = builder
+                .comment("Shader packs that draw the world at a fraction of the screen's resolution and scale it up, as",
+                        "pack:setting:default, the setting being the pack's own option for that fraction. Beams drawn after",
+                        "the pack scale its depth up to match, or they show through walls. Checked Dec 2026: Nostalgia (its",
+                        "TAAU Ratio, 0.75 unless changed).")
+                .translation("lightworks.configuration.shaderPacksWithScaledResolution")
+                .defineListAllowEmpty("shaderPacksWithScaledResolution", List.of("nostalgia:ResolutionScale:0.75"),
+                        () -> "", value -> value instanceof String);
         SHADER_PACKS_WITHOUT_BEAMS = builder
                 .comment("Shader packs that draw the visible beam wrong every way: under a pack whose name contains one of",
                         "these, the beam and lens glow are left out. Lights still light the world.")
@@ -140,6 +149,35 @@ public final class LightworksClientConfig {
     /** True while the selected shader pack is one of {@code shaderPacksWithBeaconBeams}. */
     public static boolean packWantsBeaconBeams() {
         return SPEC.isLoaded() && packListed(SHADER_PACKS_WITH_BEACON_BEAMS.get());
+    }
+
+    /**
+     * The fraction of the screen's resolution the selected pack draws the world at, from
+     * {@code shaderPacksWithScaledResolution}: the pack's own setting as Iris saved it, else the default given there.
+     * 1 for every other pack and without one.
+     */
+    public static float packResolutionScale() {
+        if (!SPEC.isLoaded()) {
+            return 1;
+        }
+        String pack = Shaders.packName().toLowerCase(Locale.ROOT);
+        if (pack.isEmpty()) {
+            return 1;
+        }
+        for (String entry : SHADER_PACKS_WITH_SCALED_RESOLUTION.get()) {
+            String[] parts = entry.split(":");
+            if (parts.length != 3 || parts[0].isBlank() || !pack.contains(parts[0].toLowerCase(Locale.ROOT).trim())) {
+                continue;
+            }
+            String value = Shaders.packOption(parts[1].trim());
+            try {
+                float scale = Float.parseFloat((value != null ? value : parts[2]).trim());
+                return scale > 0.05f && scale <= 1 ? scale : 1;
+            } catch (NumberFormatException e) {
+                return 1;
+            }
+        }
+        return 1;
     }
 
     private static boolean packListed(List<? extends String> names) {

@@ -30,6 +30,12 @@ import org.lwjgl.opengl.GL30;
  * depth is copied too, and after this copy goes back the hand's depths are written over it from there
  * ({@link #stampHand}): packs draw the hand into depths below {@code HandLimit} (0.56, the test packs themselves use),
  * where the world lies only within about a tenth of a block of the eye.
+ * <p>
+ * Nostalgia draws the world at 75% of the screen's resolution by default (its TAAU Ratio) into the lower left corner of
+ * its buffers and scales it up only for the final picture, so both depths cover that corner alone: beams showed through
+ * walls, and under water the places where pillars cut a beam drifted beside them (Puggo, Discord, and the owner, Dec 3).
+ * Both copies are stretched to the whole screen first ({@link #unscaleFinal}), at the fraction the client config
+ * {@code shaderPacksWithScaledResolution} names for the pack.
  */
 final class SolidDepth {
     /** The depth before translucent blocks, which the beams test against. */
@@ -64,21 +70,46 @@ final class SolidDepth {
     }
 
     /**
-     * Puts this frame's copy into the main depth buffer, which Minecraft clears before the hand anyway; false when there
-     * is none. Leaves the main target bound for drawing.
+     * For a pack that draws the world at a fraction of the screen's resolution into the lower left corner of its buffers
+     * and scales it up afterwards (Nostalgia, 0.75 by default): stretches the final depth over the whole main depth
+     * buffer, so it lies under the finished picture as it does under every other pack. Before anything is tested
+     * against it; {@link #putBack} stretches the solid copy the same way. Leaves the main target bound for drawing.
      */
-    static boolean putBack(RenderTarget main) {
+    static void unscaleFinal(RenderTarget main, float scale) {
+        if (scale >= 1) {
+            return;
+        }
+        FINAL.take(main);
+        if (FINAL.taken && !FINAL.broken && main.width == FINAL.width && main.height == FINAL.height) {
+            blit(FINAL, main, scale);
+        }
+        FINAL.taken = false;
+        main.bindWrite(false);
+    }
+
+    /**
+     * Puts this frame's copy into the main depth buffer, which Minecraft clears before the hand anyway, stretched from
+     * the pack's {@code scale} of the screen ({@link #unscaleFinal}); false when there is none. Leaves the main target
+     * bound for drawing.
+     */
+    static boolean putBack(RenderTarget main, float scale) {
         boolean put = SOLID.taken && !SOLID.broken && main.width == SOLID.width && main.height == SOLID.height;
         SOLID.taken = false;
         if (put) {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, SOLID.framebuffer);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
-            GL30.glBlitFramebuffer(0, 0, SOLID.width, SOLID.height, 0, 0, SOLID.width, SOLID.height,
-                    GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, 0);
+            blit(SOLID, main, scale);
         }
         main.bindWrite(false);
         return put;
+    }
+
+    /** Copies a copy's depth over the main target's, from its lower left {@code scale} of each side to all of it. */
+    private static void blit(Copy from, RenderTarget main, float scale) {
+        int width = scale >= 1 ? from.width : Math.max(1, Math.round(from.width * scale));
+        int height = scale >= 1 ? from.height : Math.max(1, Math.round(from.height * scale));
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.framebuffer);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
+        GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, main.width, main.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, 0);
     }
 
     /**

@@ -129,6 +129,7 @@
   "lightworks.configuration.shaderHint": "Shader tip",
   "lightworks.configuration.shaderPacksWithBeaconBeams": "Shader packs with beacon-style beams",
   "lightworks.configuration.shaderPacksWithParticleBeams": "Shader packs with particle-style beams",
+  "lightworks.configuration.shaderPacksWithScaledResolution": "Shader packs drawing at a lower resolution",
   "lightworks.configuration.shaderPacksWithoutBeams": "Shader packs without visible beams",
   "lightworks.goggles.brightness": "%s of 15",
   "lightworks.goggles.brightness.label": "Brightness:",

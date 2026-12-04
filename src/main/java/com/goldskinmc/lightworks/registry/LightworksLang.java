@@ -114,6 +114,7 @@ public final class LightworksLang {
         add("lightworks.configuration.beamsAfterShaderPack", "Beams after the shader pack");
         add("lightworks.configuration.shaderPacksWithParticleBeams", "Shader packs with particle-style beams");
         add("lightworks.configuration.shaderPacksWithBeaconBeams", "Shader packs with beacon-style beams");
+        add("lightworks.configuration.shaderPacksWithScaledResolution", "Shader packs drawing at a lower resolution");
         add("lightworks.configuration.colouredLight", "Coloured light");
         add("lightworks.configuration.lensGlow", "Lens glow");
         add("lightworks.configuration.insideHaze", "Haze inside a beam");

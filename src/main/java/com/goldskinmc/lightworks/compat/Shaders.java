@@ -84,4 +84,45 @@ public final class Shaders {
         }
         return packName;
     }
+
+    private static long optionsReadAt = Long.MIN_VALUE;
+    private static long optionsCheckedAt = Long.MIN_VALUE;
+    private static String optionsPack = "";
+    private static Properties options = new Properties();
+
+    /**
+     * One of the selected pack's own settings as Iris saved it ({@code shaderpacks/<pack>.txt}, written when a setting is
+     * changed from its default), or null when it is at its default or there is no pack. Read again when the file changes,
+     * a second after the last look at most.
+     */
+    @Nullable
+    public static synchronized String packOption(String name) {
+        String pack = packName();
+        if (pack.isEmpty()) {
+            return null;
+        }
+        long now = System.nanoTime();
+        if (!pack.equals(optionsPack) || optionsCheckedAt == Long.MIN_VALUE || now - optionsCheckedAt >= 1_000_000_000L) {
+            optionsCheckedAt = now;
+            Path file = FMLPaths.GAMEDIR.get().resolve("shaderpacks").resolve(pack + ".txt");
+            try {
+                long modified = Files.exists(file) ? Files.getLastModifiedTime(file).toMillis() : 0;
+                if (!pack.equals(optionsPack) || modified != optionsReadAt) {
+                    optionsPack = pack;
+                    optionsReadAt = modified;
+                    Properties read = new Properties();
+                    if (modified != 0) {
+                        try (Reader reader = Files.newBufferedReader(file)) {
+                            read.load(reader);
+                        }
+                    }
+                    options = read;
+                }
+            } catch (IOException | RuntimeException e) {
+                optionsPack = pack;
+                options = new Properties();
+            }
+        }
+        return options.getProperty(name);
+    }
 }

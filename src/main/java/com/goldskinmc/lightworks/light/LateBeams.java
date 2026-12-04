@@ -158,16 +158,19 @@ public final class LateBeams {
             modelView.identity().mul(MODEL_VIEW);
             RenderSystem.applyModelViewMatrix();
             mc.getMainRenderTarget().bindWrite(false);
+            boolean pack = Shaders.inUse();
+            // A pack drawing the world at a lower resolution left its depth in a corner: stretch it under the picture
+            float scale = pack ? LightworksClientConfig.packResolutionScale() : 1;
+            SolidDepth.unscaleFinal(mc.getMainRenderTarget(), scale);
             // The colour and spot layers, off under shader packs otherwise, on the finished picture as without one; first,
             // against the final depth, so that as without a pack they stay off faces behind glass and water
             ProjectedTint.drawSafely(camera, new PoseStack(), partialTick);
             // The beams against the depth from before translucent blocks, so they show through glass and water as usual,
             // and under a shader pack, which drew the first-person hand into the level, with the hand put back into it
-            boolean pack = Shaders.inUse();
             if (pack) {
                 SolidDepth.takeHand(mc.getMainRenderTarget());
             }
-            SolidDepth.putBack(mc.getMainRenderTarget());
+            SolidDepth.putBack(mc.getMainRenderTarget(), scale);
             if (pack) {
                 SolidDepth.stampHand(mc.getMainRenderTarget());
             }
