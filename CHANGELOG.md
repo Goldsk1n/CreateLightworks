@@ -45,6 +45,7 @@
 - Under Nostalgia, beams no longer show through walls, and under water the places where blocks cut a beam stay on the
   blocks. Nostalgia draws the world at a lower resolution and scales it up; beams now read its TAAU Ratio setting and
   match it. New client config `shaderPacksWithScaledResolution` names such packs (Nostalgia by default).
+- An unlit Flashlight held at the side no longer flickers where its tail cap meets the hand of a wide-armed skin.
 
 ## 1.1.0 (2026-11-26)
 
