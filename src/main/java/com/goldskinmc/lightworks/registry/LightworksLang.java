@@ -103,6 +103,7 @@ public final class LightworksLang {
         add("lightworks.configuration.invertRedstone", "Invert redstone");
         add("lightworks.configuration.maxBeamRange", "Longest beam");
         add("lightworks.configuration.lightsNeedPower", "Lights need power (FE)");
+        add("lightworks.configuration.lightsMeltSnow", "Lights melt snow and ice");
         add("lightworks.configuration.powerSearchlight", "Searchlight power (FE a tick)");
         add("lightworks.configuration.powerFloodlight", "Floodlight power (FE a tick)");
         add("lightworks.configuration.powerHeadlight", "Headlight power (FE a tick)");

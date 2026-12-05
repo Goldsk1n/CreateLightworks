@@ -18,11 +18,13 @@ public final class LightworksConfig {
     private static final ModConfigSpec.IntValue POWER_HEADLIGHT;
     private static final ModConfigSpec.IntValue POWER_ROTATING_BEACON;
     private static final ModConfigSpec.IntValue POWER_SIGNAL_LAMP;
+    private static final ModConfigSpec.BooleanValue LIGHTS_MELT_SNOW;
 
     // Used while the config is not loaded, so game tests can change settings too
     private static boolean serverLightBlocksUnloaded = true;
     private static boolean invertRedstoneUnloaded = false;
     private static boolean lightsNeedPowerUnloaded = false;
+    private static boolean lightsMeltSnowUnloaded = false;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -52,6 +54,12 @@ public final class LightworksConfig {
         POWER_HEADLIGHT = powerCost(builder, "powerHeadlight", "a Headlight", 5);
         POWER_ROTATING_BEACON = powerCost(builder, "powerRotatingBeacon", "a Rotating Beacon", 20);
         POWER_SIGNAL_LAMP = powerCost(builder, "powerSignalLamp", "a Warning, Tail or Brake Light", 2);
+        LIGHTS_MELT_SNOW = builder
+                .comment("Light from our lights melts snow and ice, and keeps snow from settling and water from freezing",
+                        "near it, as a torch's does. Off (default): our light leaves snow and ice alone; a brighter torch or",
+                        "lamp of another kind nearby still melts them.")
+                .translation("lightworks.configuration.lightsMeltSnow")
+                .define("lightsMeltSnow", false);
         SPEC = builder.build();
     }
 
@@ -103,6 +111,20 @@ public final class LightworksConfig {
             LIGHTS_NEED_POWER.set(on);
         } else {
             lightsNeedPowerUnloaded = on;
+        }
+    }
+
+    /** True when our light melts snow and ice as any block light does. */
+    public static boolean lightsMeltSnow() {
+        return SPEC.isLoaded() ? LIGHTS_MELT_SNOW.get() : lightsMeltSnowUnloaded;
+    }
+
+    /** Changes the setting in memory only (game tests). */
+    public static void setLightsMeltSnow(boolean on) {
+        if (SPEC.isLoaded()) {
+            LIGHTS_MELT_SNOW.set(on);
+        } else {
+            lightsMeltSnowUnloaded = on;
         }
     }
 

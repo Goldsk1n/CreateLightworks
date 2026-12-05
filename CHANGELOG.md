@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Lights no longer melt snow and ice (asked for on GitHub): the light of Searchlights, Floodlights, Headlights,
+  Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
+  freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New
+  server config `lightsMeltSnow` (off by default) gives back the old behaviour.
+
 ## 1.2.0 (2026-12-04)
 
 - New server config `lightsNeedPower` (off by default), asked for on Discord: placed Searchlights, Floodlights,
