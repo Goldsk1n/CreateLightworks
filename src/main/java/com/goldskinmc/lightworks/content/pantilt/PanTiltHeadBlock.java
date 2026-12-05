@@ -1,5 +1,9 @@
 package com.goldskinmc.lightworks.content.pantilt;
 
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import com.goldskinmc.lightworks.registry.LightworksBlockEntities;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
@@ -19,15 +23,34 @@ import org.jetbrains.annotations.Nullable;
  * Mount for a Searchlight, Floodlight or Headlight placed on its {@link #FACING} side. The shaft comes in from the
  * opposite side, the one it was placed against.
  */
-public class PanTiltHeadBlock extends DirectionalKineticBlock implements IBE<PanTiltHeadBlockEntity> {
+public class PanTiltHeadBlock extends DirectionalKineticBlock implements IBE<PanTiltHeadBlockEntity>, ProperWaterloggedBlock {
     public PanTiltHeadBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(WATERLOGGED);
     }
 
     /** Facing away from the clicked surface, like the lights it carries. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return withWater(defaultBlockState().setValue(FACING, context.getClickedFace()), context);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
+            BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
+        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     /** Pointing the light away from the player, as a light placed by itself does. */

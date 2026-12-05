@@ -1,5 +1,8 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -31,23 +34,36 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A beacon whose rotor turns with the shaft coming in from behind its mount; each turn sweeps two
  * opposite beams round it.
  */
-public class RotatingBeaconBlock extends DirectionalKineticBlock implements IBE<RotatingBeaconBlockEntity> {
+public class RotatingBeaconBlock extends DirectionalKineticBlock implements IBE<RotatingBeaconBlockEntity>,
+        ProperWaterloggedBlock {
     private static final VoxelShaper SHAPE = VoxelShaper.forDirectional(Block.box(1, 0, 1, 15, 13.5, 15), Direction.UP);
 
     public RotatingBeaconBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(Housing.PROPERTY, Housing.DEFAULT));
+        registerDefaultState(defaultBlockState().setValue(Housing.PROPERTY, Housing.DEFAULT).setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(Housing.PROPERTY);
+        builder.add(Housing.PROPERTY, WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return withWater(defaultBlockState().setValue(FACING, context.getClickedFace()), context);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
+            BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
+        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     @Override

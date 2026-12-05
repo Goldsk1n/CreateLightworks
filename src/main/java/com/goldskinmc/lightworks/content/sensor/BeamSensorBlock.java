@@ -1,5 +1,8 @@
 package com.goldskinmc.lightworks.content.sensor;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import com.goldskinmc.lightworks.content.Dyeing;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
@@ -33,7 +36,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * it, as strong as the light there ({@link com.goldskinmc.lightworks.light.BeamSensors}). Dyed, it answers only beams of
  * that colour. Like a lever, it powers the block it hangs on strongly and its other neighbours weakly.
  */
-public class BeamSensorBlock extends DirectionalBlock implements IBE<BeamSensorBlockEntity>, IWrenchable {
+public class BeamSensorBlock extends DirectionalBlock implements IBE<BeamSensorBlockEntity>, IWrenchable,
+        ProperWaterloggedBlock {
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
 
     private final Supplier<? extends BlockEntityType<? extends BeamSensorBlockEntity>> blockEntityType;
@@ -47,7 +51,7 @@ public class BeamSensorBlock extends DirectionalBlock implements IBE<BeamSensorB
         this.blockEntityType = blockEntityType;
         this.shape = VoxelShaper.forDirectional(upShape, Direction.UP);
         this.codec = simpleCodec(p -> new BeamSensorBlock(p, blockEntityType, upShape));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(POWER, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(POWER, 0).setValue(WATERLOGGED, false));
     }
 
     @Override
@@ -57,12 +61,24 @@ public class BeamSensorBlock extends DirectionalBlock implements IBE<BeamSensorB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWER);
+        builder.add(FACING, POWER, WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return withWater(defaultBlockState().setValue(FACING, context.getClickedFace()), context);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
+            BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
+        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     /** A dye sets the colour it answers to, as on the lights. */

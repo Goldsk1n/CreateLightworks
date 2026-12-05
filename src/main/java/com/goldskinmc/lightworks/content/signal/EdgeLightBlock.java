@@ -1,5 +1,8 @@
 package com.goldskinmc.lightworks.content.signal;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.registry.LightworksBlockEntities;
 import com.mojang.serialization.MapCodec;
@@ -42,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  * (contraptions and Sable vehicles draw it like any other block), nothing ticks, and it does not colour the
  * blocks round it. Vehicles roll and players walk over it: it has no collision.
  */
-public class EdgeLightBlock extends DirectionalBlock implements EntityBlock, IWrenchable {
+public class EdgeLightBlock extends DirectionalBlock implements EntityBlock, IWrenchable, ProperWaterloggedBlock {
     public static final EnumProperty<DyeColor> COLOUR = EnumProperty.create("colour", DyeColor.class);
     public static final IntegerProperty BRIGHTNESS = IntegerProperty.create("brightness", 0, 15);
     /** The block light of a marker at full brightness: enough to see what it stands on, not to light a runway. */
@@ -53,7 +56,7 @@ public class EdgeLightBlock extends DirectionalBlock implements EntityBlock, IWr
     public EdgeLightBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(COLOUR, DyeColor.WHITE)
-                .setValue(BRIGHTNESS, 15));
+                .setValue(BRIGHTNESS, 15).setValue(WATERLOGGED, false));
     }
 
     /**
@@ -85,13 +88,25 @@ public class EdgeLightBlock extends DirectionalBlock implements EntityBlock, IWr
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, COLOUR, BRIGHTNESS);
+        builder.add(FACING, COLOUR, BRIGHTNESS, WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return withSignal(defaultBlockState().setValue(FACING, context.getClickedFace()),
-                context.getLevel().getBestNeighborSignal(context.getClickedPos()));
+        return withWater(withSignal(defaultBlockState().setValue(FACING, context.getClickedFace()),
+                context.getLevel().getBestNeighborSignal(context.getClickedPos())), context);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
+            BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
+        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     private static BlockState withSignal(BlockState state, int signal) {

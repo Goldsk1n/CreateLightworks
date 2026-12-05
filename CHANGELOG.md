@@ -6,6 +6,10 @@
   Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
   freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New
   server config `lightsMeltSnow` (off by default) gives back the old behaviour.
+- Lights can be placed in water and keep it (asked for on Discord): Searchlights, Floodlights, Headlights, Pan-Tilt
+  Heads, Rotating Beacons, Warning, Tail and Brake Lights, Edge Lights and Beam Sensors are now waterloggable. Placed
+  underwater they no longer leave a dry block round them, which shader packs showed as a clear window through the
+  water, and broken they leave the water behind.
 
 ## 1.2.0 (2026-12-04)
 

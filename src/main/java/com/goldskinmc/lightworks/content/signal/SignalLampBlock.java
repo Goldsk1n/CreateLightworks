@@ -1,5 +1,8 @@
 package com.goldskinmc.lightworks.content.signal;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.InteractionResult;
 import com.goldskinmc.lightworks.content.Housing;
@@ -38,7 +41,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Warning Light its pattern), while its lens shows the pattern or brake state. Signal lamps add no dynamic light on vehicles: each moving
  * spot costs chunk rebuilds, and their light is for looking at, not for lighting the ground.
  */
-public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampBlockEntity>, IWrenchable {
+public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampBlockEntity>, IWrenchable,
+        ProperWaterloggedBlock {
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 
     private final LightType lightType;
@@ -55,7 +59,7 @@ public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampB
         this.shape = VoxelShaper.forDirectional(upShape, Direction.UP);
         this.codec = simpleCodec(p -> new SignalLampBlock(p, lightType, blockEntityType, upShape));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(LIGHT, lightType.placedLight())
-                .setValue(Housing.PROPERTY, Housing.DEFAULT));
+                .setValue(Housing.PROPERTY, Housing.DEFAULT).setValue(WATERLOGGED, false));
     }
 
     public LightType lightType() {
@@ -69,12 +73,24 @@ public class SignalLampBlock extends DirectionalBlock implements IBE<SignalLampB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIGHT, Housing.PROPERTY);
+        builder.add(FACING, LIGHT, Housing.PROPERTY, WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return withWater(defaultBlockState().setValue(FACING, context.getClickedFace()), context);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
+            BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
+        return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     /** A casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */

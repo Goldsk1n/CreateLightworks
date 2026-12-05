@@ -3,6 +3,11 @@ package com.goldskinmc.lightworks.registry;
 import com.goldskinmc.lightworks.content.Housing;
 import static com.goldskinmc.lightworks.Lightworks.REGISTRATE;
 
+import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
+import java.util.function.Function;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlock;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlockEntity;
@@ -52,7 +57,7 @@ public final class LightworksBlocks {
             // Not a conductor: a signal into the head tilts the light on top, it must not dim it as well
             .properties(p -> p.strength(2.0f).sound(SoundType.WOOD).noOcclusion()
                     .isRedstoneConductor((state, level, pos) -> false))
-            .blockstate((c, p) -> p.directionalBlock(c.get(), p.models().getExistingFile(p.modLoc("block/pan_tilt_head/base"))))
+            .blockstate((c, p) -> directionalBlock(p, c.get(), state -> p.models().getExistingFile(p.modLoc("block/pan_tilt_head/base"))))
             .onRegister(block -> BlockStressValues.IMPACTS.register(block, () -> 2.0))
             .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.MINEABLE_WITH_AXE)
             .lang("Pan-Tilt Head")
@@ -64,7 +69,7 @@ public final class LightworksBlocks {
             .block("rotating_beacon", RotatingBeaconBlock::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.strength(2.0f).sound(SoundType.COPPER).noOcclusion())
-            .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
+            .blockstate((c, p) -> directionalBlock(p, c.get(), state -> p.models().getExistingFile(p.modLoc(
                     "block/" + state.getValue(Housing.PROPERTY).part("rotating_beacon/base")))))
             .onRegister(block -> BlockStressValues.IMPACTS.register(block, () -> 1.0))
             .onRegister(MovementBehaviour.movementBehaviour(new RotatingBeaconMovement()))
@@ -87,8 +92,8 @@ public final class LightworksBlocks {
                     Shapes.or(Block.box(3, 0, 3, 13, 3, 13), Block.box(5.5, 3, 5.5, 10.5, 6, 10.5))))
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.strength(1.5f).sound(SoundType.COPPER).noOcclusion())
-            .blockstate((c, p) -> p.directionalBlock(c.get(),
-                    p.models().getExistingFile(p.modLoc("block/beam_sensor/base"))))
+            .blockstate((c, p) -> directionalBlock(p, c.get(),
+                    state -> p.models().getExistingFile(p.modLoc("block/beam_sensor/base"))))
             .tag(BlockTags.MINEABLE_WITH_PICKAXE, LightworksTags.SABLE_SUPER_LIGHT)
             .lang("Beam Sensor")
             .item().model((c, p) -> {
@@ -148,7 +153,7 @@ public final class LightworksBlocks {
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.strength(1.5f).sound(SoundType.COPPER).noOcclusion()
                         .lightLevel(state -> state.getValue(SignalLampBlock.LIGHT)))
-                .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
+                .blockstate((c, p) -> directionalBlock(p, c.get(), state -> p.models().getExistingFile(p.modLoc(
                         "block/" + state.getValue(Housing.PROPERTY).part(name + "/base")))))
                 .onRegister(MovementBehaviour.movementBehaviour(new SignalLampMovement(type)))
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, LightworksTags.SABLE_SUPER_LIGHT)
@@ -170,7 +175,7 @@ public final class LightworksBlocks {
         return REGISTRATE.block(name, p -> new DirectionalLightBlock(p, type, blockEntity, upShape))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.strength(2.0f).sound(SoundType.COPPER).noOcclusion())
-                .blockstate((c, p) -> p.directionalBlock(c.get(), state -> p.models().getExistingFile(p.modLoc(
+                .blockstate((c, p) -> directionalBlock(p, c.get(), state -> p.models().getExistingFile(p.modLoc(
                         "block/" + (state.getValue(DirectionalLightBlock.ON_HEAD) ? name + "/no_base"
                                 : state.getValue(Housing.PROPERTY).part(name + "/base"))))))
                 .onRegister(MovementBehaviour.movementBehaviour(new DirectionalLightMovement(type)))
@@ -183,5 +188,20 @@ public final class LightworksBlocks {
 
     /** Loads this class so its entries are registered. */
     public static void register() {
+    }
+
+    /**
+     * As Registrate's directional block states (facing turns the model), but leaving out whether the block holds water,
+     * which changes nothing drawn: otherwise every model is written twice.
+     */
+    private static void directionalBlock(RegistrateBlockstateProvider p, Block block, Function<BlockState, ModelFile> model) {
+        p.getVariantBuilder(block).forAllStatesExcept(state -> {
+            Direction dir = state.getValue(BlockStateProperties.FACING);
+            return ConfiguredModel.builder()
+                    .modelFile(model.apply(state))
+                    .rotationX(dir == Direction.DOWN ? 180 : dir.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(dir.getAxis().isVertical() ? 0 : ((int) dir.toYRot() + 180) % 360)
+                    .build();
+        }, BlockStateProperties.WATERLOGGED);
     }
 }

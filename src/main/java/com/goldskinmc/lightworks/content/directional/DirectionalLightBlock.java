@@ -1,5 +1,7 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import net.minecraft.world.level.material.FluidState;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadBlock;
@@ -45,7 +47,8 @@ import org.jetbrains.annotations.Nullable;
  * From there it is aimed on its Pan and Tilt value boards ({@link AimBoard}). A Wrench does nothing but
  * pick it up when sneaking, as usual, or take off its housing first ({@link Housing}).
  */
-public class DirectionalLightBlock extends DirectionalBlock implements IBE<DirectionalLightBlockEntity>, IWrenchable {
+public class DirectionalLightBlock extends DirectionalBlock implements IBE<DirectionalLightBlockEntity>, IWrenchable,
+        ProperWaterloggedBlock {
     /** Mounted on a Pan-Tilt Head: the base leaves the block model, and the renderer turns it with the head. */
     public static final BooleanProperty ON_HEAD = BooleanProperty.create("on_head");
 
@@ -63,7 +66,7 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
         this.shape = VoxelShaper.forDirectional(upShape, Direction.UP);
         this.codec = simpleCodec(p -> new DirectionalLightBlock(p, lightType, blockEntityType, upShape));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ON_HEAD, false)
-                .setValue(Housing.PROPERTY, Housing.DEFAULT));
+                .setValue(Housing.PROPERTY, Housing.DEFAULT).setValue(WATERLOGGED, false));
     }
 
     public LightType lightType() {
@@ -77,14 +80,14 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ON_HEAD, Housing.PROPERTY);
+        builder.add(FACING, ON_HEAD, Housing.PROPERTY, WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction facing = context.getClickedFace();
         BlockState mount = context.getLevel().getBlockState(context.getClickedPos().relative(facing.getOpposite()));
-        return defaultBlockState().setValue(FACING, facing).setValue(ON_HEAD, isHeadFor(facing, mount));
+        return withWater(defaultBlockState().setValue(FACING, facing).setValue(ON_HEAD, isHeadFor(facing, mount)), context);
     }
 
     /** True if {@code mount}, the block behind a light facing {@code facing}, is a head that turns it. */
@@ -95,8 +98,14 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
             BlockPos pos, BlockPos neighbourPos) {
+        updateWater(level, state, pos);
         Direction facing = state.getValue(FACING);
         return direction == facing.getOpposite() ? state.setValue(ON_HEAD, isHeadFor(facing, neighbour)) : state;
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return fluidState(state);
     }
 
     /** Placed level, facing away from the player (see {@link DirectionalLightBlockEntity#aimLevel}). */
