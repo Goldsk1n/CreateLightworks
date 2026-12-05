@@ -268,6 +268,8 @@ dependencies {
                 'true-darkness'        : ["maven.modrinth:true-darkness-biomes:${true_darkness_version}"],
                 // Create Crafts & Additions: an FE source (alternators, wires) to check lights on power (lightsNeedPower)
                 'createaddition'       : ["maven.modrinth:createaddition:${createaddition_version}"],
+                // Create: Electro Energetics: another FE source (asked for on Discord) to check lights on power
+                'electroenergetics'    : ["maven.modrinth:create-electro-energetics:${electroenergetics_version}"],
                 // Curios: goggles in its head slot, with or without a helmet (a fitted headlamp lights from there too)
                 'curios'               : ["top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}"],
                 // Bridges that make light-giving blocks on contraptions and Sable vehicles glow dynamically
