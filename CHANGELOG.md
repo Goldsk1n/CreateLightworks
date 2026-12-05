@@ -13,6 +13,9 @@
 - Create's Cardboard Helmet takes a headlamp (asked for on Discord), crafted with a Flashlight as the goggles and diving
   helmets are; it sits on the helmet's brow. Crouching in the full cardboard set, when Create hides the player as a
   box, the lamp moves to the box's front and the beam shines from there.
+- Copycats+ copycats now take the lit square and dye colour of beams and lamps (asked for on Discord), as Create's
+  own copycat panels and steps do: blocks, slabs, layers, boards, beams, slices, bytes, half panels, panes, vertical
+  steps and stairs, and slopes, vertical slopes and slope layers, painted smoothly along the slant.
 
 ## 1.2.0 (2026-12-04)
 

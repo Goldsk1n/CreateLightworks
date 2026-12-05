@@ -5,6 +5,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPac
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -69,6 +70,22 @@ class ArchitectureTest {
         noClasses().that().resideOutsideOfPackage("com.goldskinmc.lightworks.compat.curios..")
                 .should().dependOnClassesThat().resideInAPackage("top.theillusivec4.curios..")
                 .because("Curios is optional")
+                .check(mod);
+    }
+
+    /**
+     * Copycats+ is optional and All Rights Reserved: only compat/copycats may touch it, and only its foundation package,
+     * the part its wiki calls public and stable.
+     */
+    @Test
+    void usesCopycatsPlusOnlyThroughItsFoundationInItsCompatPackage() {
+        noClasses().that().resideOutsideOfPackage("com.goldskinmc.lightworks.compat.copycats..")
+                .should().dependOnClassesThat().resideInAPackage("com.copycatsplus..")
+                .because("Copycats+ is optional")
+                .check(mod);
+        noClasses().should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("com.copycatsplus..")
+                        .and(JavaClass.Predicates.resideOutsideOfPackage("com.copycatsplus.copycats.foundation..")))
+                .because("only Copycats+'s foundation package is public and stable")
                 .check(mod);
     }
 

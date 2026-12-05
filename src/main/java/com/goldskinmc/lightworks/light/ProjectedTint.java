@@ -8,6 +8,7 @@ import com.goldskinmc.lightworks.beam.LightMix;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.host.SableHost;
 import com.goldskinmc.lightworks.render.MainTarget;
+import com.goldskinmc.lightworks.compat.CopycatsPlus;
 import com.simibubi.create.content.decoration.copycat.CopycatPanelBlock;
 import com.simibubi.create.content.decoration.copycat.CopycatStepBlock;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -29,6 +30,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -90,8 +93,8 @@ public final class ProjectedTint {
     private static final int GRID = 4;
     private static final int CORNERS_PER_FACE = (GRID + 1) * (GRID + 1);
     private static final int FLOATS_PER_FACE = CORNERS_PER_FACE * 4;
-    /** Furthest a point of a face lies from its middle, in blocks: half a full block's face diagonal. */
-    private static final double FACE_RADIUS = 0.7072;
+    /** Furthest a point of a face lies from its middle, in blocks: half a slope's slanted face's diagonal. */
+    private static final double FACE_RADIUS = 0.8661;
     /** Largest tinted patch, in blocks from its centre; wider cones are cut off here. */
     private static final double MAX_RADIUS = 6;
     private static final int MAX_FACES = 400;
@@ -102,7 +105,8 @@ public final class ProjectedTint {
     /** A beam nearing its limit fades over this last share of it, so it never vanishes at once. */
     private static final float LIMIT_FADE_SHARE = 0.2f;
     private static final int NOT_SHARED = -1;
-    private static final List<AABB> FULL_BLOCK = List.of(new AABB(0, 0, 0, 1, 1, 1));
+    private static final List<PaintFace> FULL_BLOCK_FACES = java.util.Arrays.stream(Direction.values())
+            .map(side -> PaintFace.ofBox(new AABB(0, 0, 0, 1, 1, 1), side)).toList();
     /** Boxes painted per block: a stair has up to three. */
     private static final int MAX_PARTS = 4;
     /** What a beam's light keeps on a face it only grazes. */
@@ -254,6 +258,8 @@ public final class ProjectedTint {
     private byte[] faceSides = new byte[0];
     /** Per face: the same light at all its corners, so a spot draws it as one quad. */
     private boolean[] faceEven = new boolean[0];
+    /** Per face: the way it looks out, x, y, z; a slope's slanted face looks out at a slant to its side. */
+    private float[] faceNormals = new float[0];
     /**
      * A moving beam's shape, while its faces are lit again every frame from where the beam is drawn ({@link #relight}):
      * they are found 20 times a second, and a spot lit only then stood still between ticks while the beam turned on, and
@@ -488,19 +494,16 @@ public final class ProjectedTint {
     }
 
     private static boolean hasLitFace(Level level, BlockPos pos, BlockPos.MutableBlockPos neighbour, Source source) {
-        for (AABB box : boxes(level, pos)) {
-            for (Direction side : Direction.values()) {
-                Vec3 normal = Vec3.atLowerCornerOf(side.getNormal());
-                if (source.position().subtract(faceCentre(pos, box, side)).dot(normal) <= 0
-                        || coveredByNeighbour(level, pos, box, side, neighbour)) {
-                    continue;
-                }
-                for (int a = 0; a <= GRID; a++) {
-                    for (int b = 0; b <= GRID; b++) {
-                        double[] p = facePoint(pos, box, side, a, b);
-                        if (source.falloff().at(p[0], p[1], p[2]) > 0.01f) {
-                            return true;
-                        }
+        for (PaintFace face : faces(level, pos)) {
+            if (source.position().subtract(face.centre(pos)).dot(face.normal()) <= 0
+                    || coveredByNeighbour(level, pos, face, neighbour)) {
+                continue;
+            }
+            for (int a = 0; a <= GRID; a++) {
+                for (int b = 0; b <= GRID; b++) {
+                    double[] p = face.point(pos, a, b, GRID);
+                    if (source.falloff().at(p[0], p[1], p[2]) > 0.01f) {
+                        return true;
                     }
                 }
             }
@@ -509,18 +512,49 @@ public final class ProjectedTint {
     }
 
     /**
+     * The faces of a block that can be painted, relative to it: its boxes' faces, at most {@link #MAX_PARTS} boxes, or for
+     * Copycats+'s slopes the faces their model draws ({@link ModelFaces}); none for the rest.
+     */
+    private static List<PaintFace> faces(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isSolidRender(level, pos)) {
+            return FULL_BLOCK_FACES;
+        }
+        if (CopycatsPlus.slanted(state)) {
+            return ModelFaces.of(level, pos, state);
+        }
+        List<PaintFace> kept = BOX_FACES.get(state);
+        if (kept != null) {
+            return kept;
+        }
+        List<AABB> boxes = boxes(level, pos, state);
+        List<PaintFace> faces = new ArrayList<>(Math.min(boxes.size(), MAX_PARTS) * 6);
+        for (int part = 0; part < Math.min(boxes.size(), MAX_PARTS); part++) {
+            for (Direction side : Direction.values()) {
+                faces.add(PaintFace.ofBox(boxes.get(part), side));
+            }
+        }
+        faces = List.copyOf(faces);
+        BOX_FACES.put(state, faces);
+        return faces;
+    }
+
+    /**
+     * The faces of each block state painted by its boxes, kept: the blocks painted have shapes that follow their state
+     * alone, and a beam asks for a block's faces several times.
+     */
+    private static final Map<BlockState, List<PaintFace>> BOX_FACES = new IdentityHashMap<>();
+
+    /**
      * The boxes of a block that can be painted, relative to it. Only blocks drawn just as their shape says, or a flower
      * would get a box of colour round it; none for the rest.
      */
-    private static List<AABB> boxes(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        if (state.isSolidRender(level, pos)) {
-            return FULL_BLOCK;
-        }
+    private static List<AABB> boxes(Level level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
         // Blocks whose outline is what is drawn (owner, Nov 18: a door in a green beam stayed brown). Fences and walls,
         // whose posts and arms the outline follows; pressure plates, buttons, beds and chests (normal, trapped, ender),
-        // boxes inside their block; ladders (Create's metal ones too) and Create's copycat panels and steps. A door's
+        // boxes inside their block; ladders (Create's metal ones too), Create's copycat panels and steps, and Copycats+'s
+        // copycats (its slopes go by their model, above). A door's
         // window, a ladder's rungs and a bed's legs get paint over the gaps, which only tints the dark or the wall right
         // behind. Not fence gates (one box over the bars), glass, panes, bars, leaves, plants, or blocks whose outline is
         // a rough box round their model (cauldrons, hoppers, anvils, Create's cogwheels)
@@ -529,7 +563,7 @@ public final class ProjectedTint {
                 || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceBlock
                 || block instanceof WallBlock || block instanceof BasePressurePlateBlock || block instanceof ButtonBlock
                 || block instanceof BedBlock || block instanceof AbstractChestBlock || block instanceof LadderBlock
-                || block instanceof CopycatPanelBlock || block instanceof CopycatStepBlock) {
+                || block instanceof CopycatPanelBlock || block instanceof CopycatStepBlock || CopycatsPlus.paintable(state)) {
             return state.getShape(level, pos).toAabbs();
         }
         return List.of();
@@ -541,34 +575,14 @@ public final class ProjectedTint {
      * dirt under a path counted as open; a moving light asks one ray per two-block cell, and the ray to that buried face,
      * stopped by the path, left the path's own faces in the cell unpainted (dark squares on a path, Nov 11).
      */
-    private static boolean coveredByNeighbour(Level level, BlockPos pos, AABB box, Direction side, BlockPos.MutableBlockPos neighbour) {
-        boolean onEdge = side.getAxisDirection() == Direction.AxisDirection.POSITIVE
-                ? box.max(side.getAxis()) >= 1 : box.min(side.getAxis()) <= 0;
-        if (!onEdge) {
+    private static boolean coveredByNeighbour(Level level, BlockPos pos, PaintFace face, BlockPos.MutableBlockPos neighbour) {
+        if (!face.onEdge()) {
             return false;
         }
+        Direction side = face.side();
         neighbour.setWithOffset(pos, side);
         return level.getBlockState(neighbour).isSolidRender(level, neighbour)
                 || !Block.shouldRenderFace(level.getBlockState(pos), level, pos, side, neighbour);
-    }
-
-    private static Vec3 faceCentre(BlockPos pos, AABB box, Direction side) {
-        Direction.Axis axis = side.getAxis();
-        double face = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(axis) : box.min(axis);
-        return box.getCenter().with(axis, face).add(pos.getX(), pos.getY(), pos.getZ());
-    }
-
-    /** Corner (a, b) of the {@link #GRID} squares on a face. */
-    private static double[] facePoint(BlockPos pos, AABB box, Direction side, int a, int b) {
-        Direction.Axis axis = side.getAxis();
-        Direction.Axis u = axis == Direction.Axis.X ? Direction.Axis.Y : Direction.Axis.X;
-        Direction.Axis v = axis == Direction.Axis.Z ? Direction.Axis.Y : Direction.Axis.Z;
-        double[] p = new double[3];
-        p[axis.ordinal()] = pos.get(axis) + (side.getAxisDirection() == Direction.AxisDirection.POSITIVE
-                ? box.max(axis) : box.min(axis));
-        p[u.ordinal()] = pos.get(u) + box.min(u) + (box.max(u) - box.min(u)) * a / GRID;
-        p[v.ordinal()] = pos.get(v) + box.min(v) + (box.max(v) - box.min(v)) * b / GRID;
-        return p;
     }
 
     private static Source beamSource(Vec3 origin, Vec3 axis, double @Nullable [] sideHint, ConeFalloff shape,
@@ -744,7 +758,7 @@ public final class ProjectedTint {
                     return false;
                 }
                 if (Vec3.atCenterOf(pos).distanceToSqr(region.centre()) > limit || !seen.add(pos.asLong())
-                        || boxes(level, pos).isEmpty()) {
+                        || faces(level, pos).isEmpty()) {
                     continue;
                 }
                 projectBlock(level, pos, sources, neighbour, lighting);
@@ -755,15 +769,21 @@ public final class ProjectedTint {
 
     private void projectBlock(Level level, BlockPos pos, List<Source> sources, BlockPos.MutableBlockPos neighbour,
             List<Falloff> lighting) {
-        List<AABB> boxes = boxes(level, pos);
-        for (int part = 0; part < Math.min(boxes.size(), MAX_PARTS); part++) {
-            AABB box = boxes.get(part);
-            for (Direction side : Direction.values()) {
-                if (coveredByNeighbour(level, pos, box, side, neighbour)) {
+        List<PaintFace> blockFaces = faces(level, pos);
+        // Which part of the block each face is, per side, so a block's faces each have their own place in the mix
+        int[] partsPerSide = new int[Direction.values().length];
+        for (PaintFace face : blockFaces) {
+            Direction side = face.side();
+            int part = partsPerSide[side.ordinal()]++;
+            if (part >= MAX_PARTS) {
+                continue;
+            }
+            {
+                if (coveredByNeighbour(level, pos, face, neighbour)) {
                     continue;
                 }
-                Vec3 normal = Vec3.atLowerCornerOf(side.getNormal());
-                Vec3 faceCentre = faceCentre(pos, box, side);
+                Vec3 normal = face.normal();
+                Vec3 faceCentre = face.centre(pos);
                 lighting.clear();
                 boolean beamSees = false;
                 for (int s = 0; s < sources.size(); s++) {
@@ -788,14 +808,14 @@ public final class ProjectedTint {
                     };
                 }
                 if (lighting.size() == 1) {
-                    addFace(pos, box, part, side, facing(sources, lighting.get(0), faceCentre, normal), share, others);
+                    addFace(pos, face, part, facing(sources, lighting.get(0), faceCentre, normal), share, others);
                 } else if (lighting.size() > 1) {
                     List<Falloff> both = List.copyOf(lighting);
                     for (int i = 0; i < both.size(); i++) {
                         lighting.set(i, facing(sources, both.get(i), faceCentre, normal));
                     }
                     List<Falloff> turned = List.copyOf(lighting);
-                    addFace(pos, box, part, side, (x, y, z) -> {
+                    addFace(pos, face, part, (x, y, z) -> {
                         float most = 0;
                         for (Falloff falloff : turned) {
                             most = Math.max(most, falloff.at(x, y, z));
@@ -878,8 +898,9 @@ public final class ProjectedTint {
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }
 
-    private void addFace(BlockPos pos, AABB box, int part, Direction side, Falloff falloff, float share,
+    private void addFace(BlockPos pos, PaintFace face, int part, Falloff falloff, float share,
             @Nullable Falloff others) {
+        Direction side = face.side();
         int base = faces * FLOATS_PER_FACE;
         if (corners.length < base + FLOATS_PER_FACE) {
             corners = Arrays.copyOf(corners, Math.max(FLOATS_PER_FACE * 8, corners.length * 2));
@@ -894,7 +915,7 @@ public final class ProjectedTint {
         int i = base;
         for (int a = 0; a <= GRID; a++) {
             for (int b = 0; b <= GRID; b++) {
-                double[] p = facePoint(pos, box, side, a, b);
+                double[] p = face.point(pos, a, b, GRID);
                 float light = falloff.at(p[0], p[1], p[2]);
                 corners[i++] = (float) (p[0] - originX);
                 corners[i++] = (float) (p[1] - originY);
@@ -912,6 +933,7 @@ public final class ProjectedTint {
                 facePositions = Arrays.copyOf(facePositions, Math.max(8, faces * 2));
                 faceSides = Arrays.copyOf(faceSides, facePositions.length);
                 faceEven = Arrays.copyOf(faceEven, facePositions.length);
+                faceNormals = Arrays.copyOf(faceNormals, facePositions.length * 3);
             }
             if (faceShare.length <= faces) {
                 faceShare = Arrays.copyOf(faceShare, Math.max(8, faces * 2));
@@ -919,6 +941,9 @@ public final class ProjectedTint {
             facePositions[faces] = pos.asLong();
             faceSides[faces] = (byte) (part * Direction.values().length + side.ordinal());
             faceEven[faces] = least == lit;
+            faceNormals[faces * 3] = (float) face.nx();
+            faceNormals[faces * 3 + 1] = (float) face.ny();
+            faceNormals[faces * 3 + 2] = (float) face.nz();
             faceShare[faces] = share;
             faces++;
         }
@@ -1281,18 +1306,10 @@ public final class ProjectedTint {
 
     /** True when the camera is in front of face {@code f}, on the side it looks out of: no one sees the other side. */
     private boolean facesCamera(int f) {
-        Direction side = Direction.values()[faceSides[f] % Direction.values().length];
-        Direction.Axis axis = side.getAxis();
-        double out = frameCamera.get(axis) - origin(axis) - corners[f * FLOATS_PER_FACE + axis.ordinal()];
-        return side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? out > 0 : out < 0;
-    }
-
-    private double origin(Direction.Axis axis) {
-        return switch (axis) {
-            case X -> originX;
-            case Y -> originY;
-            case Z -> originZ;
-        };
+        int base = f * FLOATS_PER_FACE;
+        return (frameCamera.x - originX - corners[base]) * faceNormals[f * 3]
+                + (frameCamera.y - originY - corners[base + 1]) * faceNormals[f * 3 + 1]
+                + (frameCamera.z - originZ - corners[base + 2]) * faceNormals[f * 3 + 2] > 0;
     }
 
     private static float wallShare(int side) {
@@ -1418,7 +1435,7 @@ public final class ProjectedTint {
     }
 
     /**
-     * Whether a face's corners, run along its first axis and then its second ({@link #facePoint}), go clockwise seen
+     * Whether a face's corners, run along its first axis and then its second ({@link PaintFace}), go clockwise seen
      * from outside: the card leaves out what it sees clockwise, so those go the other way round.
      */
     private static boolean flipped(int side) {
