@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.host.BeamPose;
 import com.goldskinmc.lightworks.light.BeamSource;
 import com.goldskinmc.lightworks.light.ClientBeam;
+import com.goldskinmc.lightworks.render.CardboardBoxLamp;
 import com.goldskinmc.lightworks.render.FlashlightArmPose;
 import com.goldskinmc.lightworks.render.FlashlightHand;
 import java.util.Objects;
@@ -142,8 +143,9 @@ public final class CarriedBeam implements BeamSource {
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         double sign = arm == HumanoidArm.RIGHT ? 1 : -1;
         Vec3 origin = worn
-                // A headlamp: its lens on the player model's head, turned with it, the same whoever looks
-                ? headLens(eye, look, up)
+                // A headlamp: its lens on the player model's head, turned with it, the same whoever looks; on the
+                // box's face while the player hides as a cardboard box
+                ? CardboardBoxLamp.hidden(player) ? CardboardBoxLamp.lens(player, partialTick) : headLens(eye, look, up)
                 : seenFromOwnEyes()
                         ? eye.add(look.scale(AHEAD)).add(right.scale(sign * SIDE)).subtract(up.scale(DOWN))
                         : modelHand(eye, look, right, sign, partialTick);

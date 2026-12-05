@@ -102,6 +102,26 @@ public final class HeadlampGameTests {
         helper.succeed();
     }
 
+    /** Create's Cardboard Helmet takes a headlamp too (owner, Dec 4), and switches with the key when worn. */
+    @GameTest(template = EMPTY)
+    public static void theCardboardHelmetTakesAHeadlamp(GameTestHelper helper) {
+        Level level = helper.getLevel();
+        ItemStack helmet = create("cardboard_helmet");
+        helper.assertTrue(Headlamps.canTake(helmet), "the Cardboard Helmet cannot take a headlamp");
+        ItemStack fitted = craft(level, helmet, flashlight(DyeColor.ORANGE));
+        helper.assertTrue(fitted.is(helmet.getItem()) && Headlamps.isFitted(fitted), "fitting gave " + fitted);
+        helper.assertTrue(Headlamps.colour(fitted) == DyeColor.ORANGE, "the lamp's dye did not carry over");
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.HEAD, fitted);
+        helper.assertTrue(Headlamps.mount(player, Headlamps.worn(player)) == Headlamps.Mount.HELMET,
+                "the lamp is not on the helmet's brow");
+        helper.assertTrue(ToggleHeadlampPayload.toggle(player) && Headlamps.isOn(player.getItemBySlot(EquipmentSlot.HEAD)),
+                "the key did not switch the worn Cardboard Helmet's lamp on");
+        ItemStack back = craft(level, player.getItemBySlot(EquipmentSlot.HEAD));
+        helper.assertTrue(back.is(LightworksItems.FLASHLIGHT.get()), "taking it off gave " + back);
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void theHelmetAloneGivesTheFlashlightBack(GameTestHelper helper) {
         Level level = helper.getLevel();

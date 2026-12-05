@@ -10,6 +10,7 @@ import com.goldskinmc.lightworks.content.LightPowerTooltip;
 import com.goldskinmc.lightworks.content.carried.HeadlampClient;
 import com.goldskinmc.lightworks.render.FlashlightHand;
 import com.goldskinmc.lightworks.render.HeadlampBadge;
+import com.goldskinmc.lightworks.render.CardboardBoxLamp;
 import com.goldskinmc.lightworks.render.HeadlampLayer;
 import com.goldskinmc.lightworks.render.LampItemColours;
 import com.goldskinmc.lightworks.registry.LightworksItems;
@@ -33,6 +34,7 @@ public final class LightworksClient {
         HeadlampClient.register(modBus);
         LightPowerTooltip.register();
         modBus.addListener(HeadlampLayer::register);
+        CardboardBoxLamp.register();
         modBus.addListener(HeadlampBadge::register);
         modBus.addListener(RegisterClientExtensionsEvent.class,
                 event -> event.registerItem(new FlashlightHand(), LightworksItems.FLASHLIGHT.get()));

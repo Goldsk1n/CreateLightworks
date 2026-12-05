@@ -197,7 +197,7 @@ public final class LightworksLang {
         itemTooltip("flashlight", "A hand lamp with a narrow _beam_, bright to _20 blocks_.",
                 action("When R-clicked", "Switches it _on_ or _off_."),
                 behaviour("When crafted with a dye", "Colours the beam. _Wash_ it to undo."),
-                behaviour("When crafted with goggles or a diving helmet", "Fits it as a _headlamp_. Craft the headgear alone to take it off."));
+                behaviour("When crafted with goggles or a diving or cardboard helmet", "Fits it as a _headlamp_. Craft the headgear alone to take it off."));
     }
 
     private static Line behaviour(String condition, String text) {

@@ -10,6 +10,9 @@
   Heads, Rotating Beacons, Warning, Tail and Brake Lights, Edge Lights and Beam Sensors are now waterloggable. Placed
   underwater they no longer leave a dry block round them, which shader packs showed as a clear window through the
   water, and broken they leave the water behind.
+- Create's Cardboard Helmet takes a headlamp (asked for on Discord), crafted with a Flashlight as the goggles and diving
+  helmets are; it sits on the helmet's brow. Crouching in the full cardboard set, when Create hides the player as a
+  box, the lamp moves to the box's front and the beam shines from there.
 
 ## 1.2.0 (2026-12-04)
 

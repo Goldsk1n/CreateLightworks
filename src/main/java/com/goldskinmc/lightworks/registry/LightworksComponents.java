@@ -21,7 +21,7 @@ public final class LightworksComponents {
             COMPONENTS.registerComponentType("lamp_on",
                     builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     /**
-     * On headgear (Create's goggles and diving helmets, item tag {@code lightworks:headlamp_mounts}): a headlamp is fitted.
+     * On headgear (Create's goggles, diving helmets and Cardboard Helmet, item tag {@code lightworks:headlamp_mounts}): a headlamp is fitted.
      * Its on state and dye are {@link #LAMP_ON} and {@link #LAMP_COLOUR} on the same item, as on a Flashlight.
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HEADLAMP =

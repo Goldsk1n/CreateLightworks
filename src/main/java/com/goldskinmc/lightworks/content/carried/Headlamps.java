@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A headlamp is a Flashlight fitted to headgear: Create's Engineer's Goggles or a diving helmet (item tag
+ * A headlamp is a Flashlight fitted to headgear: Create's Engineer's Goggles, a diving helmet or the Cardboard Helmet (item tag
  * {@code lightworks:headlamp_mounts}). It is data on that item, not an item of ours, so the headgear stays itself: Create
  * tells a diving helmet by its class for Backtank air and the Netherite helmet's lava protection, and goggles keep their
  * overlay. On, off and dye are the same components as on a Flashlight.

@@ -22,7 +22,8 @@ public final class LightworksTags {
     public static final TagKey<Block> SABLE_SUPER_LIGHT = BlockTags.create(ResourceLocation.fromNamespaceAndPath("sable", "super_light"));
     public static final TagKey<Block> LIGHT_FIXTURES = BlockTags.create(Lightworks.id("light_fixtures"));
 
-    /** Headgear a Flashlight can be fitted to as a headlamp: Create's goggles and both diving helmets, by datagen. */
+    /** Headgear a Flashlight can be fitted to as a headlamp: Create's goggles, both diving helmets and the
+     * Cardboard Helmet, by datagen. */
     public static final TagKey<Item> HEADLAMP_MOUNTS = ItemTags.create(Lightworks.id("headlamp_mounts"));
 
     private LightworksTags() {
@@ -33,6 +34,7 @@ public final class LightworksTags {
         REGISTRATE.addDataGenerator(ProviderType.ITEM_TAGS, tags -> tags.addTag(HEADLAMP_MOUNTS)
                 .addOptional(ResourceLocation.fromNamespaceAndPath("create", "goggles"))
                 .addOptional(ResourceLocation.fromNamespaceAndPath("create", "copper_diving_helmet"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "netherite_diving_helmet")));
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "netherite_diving_helmet"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath("create", "cardboard_helmet")));
     }
 }

@@ -11,6 +11,10 @@
     {
       "id": "create:netherite_diving_helmet",
       "required": false
+    },
+    {
+      "id": "create:cardboard_helmet",
+      "required": false
     }
   ]
 }

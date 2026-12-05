@@ -45,14 +45,15 @@ public final class LightworksCreativeTab {
     }
 
     /**
-     * Create's goggles and diving helmets with an undyed headlamp fitted, after our blocks: so creative players and pack
+     * Create's goggles, diving helmets and Cardboard Helmet with an undyed headlamp fitted, after our blocks: so creative players and pack
      * makers find the headlamp without crafting one, and JEI lists them (owner, Nov 26). Not each dye: one craft dyes it.
      */
     public static List<ItemStack> fittedHeadgear() {
         ItemStack flashlight = LightworksItems.FLASHLIGHT.asStack();
         return List.of(Headlamps.fit(AllItems.GOGGLES.asStack(), flashlight),
                 Headlamps.fit(AllItems.COPPER_DIVING_HELMET.asStack(), flashlight),
-                Headlamps.fit(AllItems.NETHERITE_DIVING_HELMET.asStack(), flashlight));
+                Headlamps.fit(AllItems.NETHERITE_DIVING_HELMET.asStack(), flashlight),
+                Headlamps.fit(AllItems.CARDBOARD_HELMET.asStack(), flashlight));
     }
 
     public static void register(IEventBus modBus) {

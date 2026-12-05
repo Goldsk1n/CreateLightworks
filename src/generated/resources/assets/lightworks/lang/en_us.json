@@ -98,7 +98,7 @@
   "item.lightworks.flashlight.tooltip.behaviour1": "Colours the beam. _Wash_ it to undo.",
   "item.lightworks.flashlight.tooltip.behaviour2": "Fits it as a _headlamp_. Craft the headgear alone to take it off.",
   "item.lightworks.flashlight.tooltip.condition1": "When crafted with a dye",
-  "item.lightworks.flashlight.tooltip.condition2": "When crafted with goggles or a diving helmet",
+  "item.lightworks.flashlight.tooltip.condition2": "When crafted with goggles or a diving or cardboard helmet",
   "item.lightworks.flashlight.tooltip.control1": "When R-clicked",
   "item.lightworks.flashlight.tooltip.summary": "A hand lamp with a narrow _beam_, bright to _20 blocks_.",
   "itemGroup.lightworks": "Create: Lightworks",
