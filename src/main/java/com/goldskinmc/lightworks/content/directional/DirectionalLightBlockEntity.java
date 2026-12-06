@@ -82,6 +82,9 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private int tracedTint = -1;
     private boolean tracedMoving;
     private boolean retraceDue = true;
+    /** Times the beam was traced ({@link #traceCount}), and the lens distance it was last traced from. */
+    private int traces;
+    private double tracedLensDistance = Double.NaN;
     /**
      * The head's angles as of the last tick, or null when not on a head. Saving reads this rather than the
      * head: a chunk can be saved while its neighbours unload, and looking at them then waits forever.
@@ -448,6 +451,12 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         tracedTint = tint;
         tracedMoving = beam.moving();
         retraceDue = false;
+        traces++;
+    }
+
+    /** How many times this light has traced its beam on this side since it loaded: for the game tests. */
+    public int traceCount() {
+        return traces;
     }
 
     @Override
@@ -477,6 +486,12 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     /** Follows the lens's focus: the server's light, sensors and the client beam all use this cone. */
     private void refreshShape() {
         ConeFalloff next = state.shape(type);
+        double lensDistance = state.lensDistance(type);
+        if (lensDistance != tracedLensDistance) {
+            // A lens fitted or taken off moves where the beam starts, even at the plain focus, which keeps the cone
+            tracedLensDistance = lensDistance;
+            retraceDue = true;
+        }
         if (next != shape) {
             shape = next;
             clientBeam.setShape(next);

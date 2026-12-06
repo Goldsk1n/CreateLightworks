@@ -20,6 +20,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import com.goldskinmc.lightworks.registry.LightworksItems;
 import com.goldskinmc.lightworks.content.directional.FocusBoard;
+import com.goldskinmc.lightworks.content.directional.LensFitting;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour.ValueSettings;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
@@ -251,5 +252,46 @@ public final class LensGameTests {
             }
         }
         return found;
+    }
+
+    /**
+     * Fitting a lens by hand and taking it off with sneak + Wrench trace the beam again within one tick: fitting moves the
+     * beam's start to the lens glass (at the plain focus the cone stays), taking it off from a set focus also changes the
+     * cone. Three changes in a row, each checked one tick later, so the periodic trace cannot meet all of them.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void fittingAndRemovingTraceAtOnce(GameTestHelper helper) {
+        DirectionalLightBlockEntity light = searchlight(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LightworksItems.FOCUSING_LENS.get(), 4));
+        int[] before = new int[1];
+        Runnable mark = () -> before[0] = light.traceCount();
+        Runnable fit = () -> helper.useBlock(LIGHT, player);
+        Runnable remove = () -> {
+            Vec3 hit = Vec3.atCenterOf(helper.absolutePos(LIGHT));
+            LensFitting.remove(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(hit, Direction.UP, helper.absolutePos(LIGHT), false)));
+        };
+        helper.startSequence()
+                .thenExecuteAfter(5, mark)
+                .thenExecute(fit)
+                .thenExecuteAfter(1, () -> assertTraced(helper, light, before[0], "fitting", true))
+                .thenExecuteAfter(2, () -> light.setLens(true, Focus.STEPS - 1, false))
+                .thenExecuteAfter(3, mark)
+                .thenExecute(remove)
+                .thenExecuteAfter(1, () -> {
+                    assertTraced(helper, light, before[0], "taking it off", false);
+                    assertCore(helper, light, SEARCHLIGHT_CORE);
+                })
+                .thenExecuteAfter(4, mark)
+                .thenExecute(fit)
+                .thenExecuteAfter(1, () -> assertTraced(helper, light, before[0], "fitting again", true))
+                .thenSucceed();
+    }
+
+    private static void assertTraced(GameTestHelper helper, DirectionalLightBlockEntity light, int before, String what,
+            boolean fitted) {
+        helper.assertTrue(light.lightState().lens() == fitted, what + " left the lens " + (fitted ? "off" : "on"));
+        helper.assertTrue(light.traceCount() > before, "no trace in the tick after " + what);
     }
 }
