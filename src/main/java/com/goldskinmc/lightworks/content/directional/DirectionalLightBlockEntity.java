@@ -102,7 +102,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     public DirectionalLightBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
         this.type = blockState.getBlock() instanceof DirectionalLightBlock block ? block.lightType() : LightType.SEARCHLIGHT;
-        this.shape = Objects.requireNonNull(this.type.beam());
+        this.shape = BeamTrace.capped(Objects.requireNonNull(this.type.beam()));
         this.clientBeam = new ClientBeam(shape, (float) this.type.lensHalf());
         this.power = new LightPower(this.type, this);
         setLazyTickRate(RETRACE_INTERVAL_TICKS);
@@ -569,6 +569,13 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         LightGoggles.brightness(tooltip, state);
         LightGoggles.power(tooltip, state, power, level, worldPosition);
         LightGoggles.housing(tooltip, getBlockState());
+        if (state.lens()) {
+            int step = state.focusStep();
+            long width = Math.round(2 * type.beam().coreDegrees() * Focus.scale(step));
+            LightGoggles.line(tooltip, state.focusByRedstone() ? "focus_redstone" : "focus", ChatFormatting.AQUA, width);
+            LightGoggles.line(tooltip, "reach", ChatFormatting.AQUA,
+                    (int) Math.floor(Focus.reach(type.beam(), step, 15, LightworksConfig.maxBeamRange())));
+        }
         if (type.followsMotion()) {
             LightGoggles.line(tooltip, state.signal() == 0 ? "headlight_auto" : "headlight_manual", ChatFormatting.AQUA);
         }

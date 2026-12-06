@@ -13,13 +13,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
- * Client: with Shift held, the Focusing Lens's tooltip ends with how far each light keeps full light (15) and light 8
- * where its beam lands, at its widest focus, without a lens and at its narrowest ({@link Focus#reach}). Brightness is
- * capped at 15, so a narrower beam pays in reach; the numbers follow the world's longest beam (server config).
+ * Client: with Shift held, the Focusing Lens's tooltip ends with two lines, how far each light keeps full light (15) where
+ * its beam lands, from its widest focus to its narrowest ({@link Focus#reach}). Brightness is capped at 15, so a narrower
+ * beam pays in reach; the numbers follow the world's longest beam (server config).
  */
 public final class LensReachTooltip {
-    private static final int[] STEPS = {0, Focus.PLAIN, Focus.STEPS - 1};
-
     private LensReachTooltip() {
     }
 
@@ -32,23 +30,22 @@ public final class LensReachTooltip {
             return;
         }
         List<Component> lines = event.getToolTip();
-        lines.add(Component.translatable("lightworks.tooltip.lens_reach").withStyle(ChatFormatting.GRAY));
-        for (int level : new int[] {15, 8}) {
-            lines.add(Component.translatable("lightworks.tooltip.lens_reach_" + level).withStyle(ChatFormatting.GRAY));
-            lines.add(line(LightworksBlocks.SEARCHLIGHT.get().getName(), LightType.SEARCHLIGHT.beam(), level));
-            // The Headlight's beam reaches as far as the Floodlight's
-            lines.add(line(Component.translatable("lightworks.tooltip.lens_reach_both",
-                    LightworksBlocks.FLOODLIGHT.get().getName(), LightworksBlocks.HEADLIGHT.get().getName()),
-                    LightType.FLOODLIGHT.beam(), level));
-        }
+        // Set apart from the description above, as Create sets apart its own parts
+        lines.add(Component.empty());
+        lines.add(line(LightworksBlocks.SEARCHLIGHT.get().getName(), LightType.SEARCHLIGHT.beam()));
+        // The Headlight's beam reaches as far as the Floodlight's
+        lines.add(line(Component.translatable("lightworks.tooltip.lens_reach_both",
+                LightworksBlocks.FLOODLIGHT.get().getName(), LightworksBlocks.HEADLIGHT.get().getName()),
+                LightType.FLOODLIGHT.beam()));
     }
 
-    private static Component line(Component light, ConeFalloff cone, int level) {
-        Object[] reach = new Object[STEPS.length];
-        for (int i = 0; i < STEPS.length; i++) {
-            reach[i] = (int) Math.floor(Focus.reach(cone, STEPS[i], level, LightworksConfig.maxBeamRange()));
-        }
-        return Component.translatable("lightworks.tooltip.lens_reach_line", light, reach[0], reach[1], reach[2])
-                .withStyle(ChatFormatting.DARK_GRAY);
+    private static Component line(Component light, ConeFalloff cone) {
+        return Component.translatable("lightworks.tooltip.lens_reach_line", light, fullLight(cone, 0),
+                fullLight(cone, Focus.STEPS - 1)).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** Blocks a beam of {@code cone} at focus {@code step} keeps full light, rounded down. */
+    static int fullLight(ConeFalloff cone, int step) {
+        return (int) Math.floor(Focus.reach(cone, step, 15, LightworksConfig.maxBeamRange()));
     }
 }
