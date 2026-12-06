@@ -8,6 +8,8 @@ import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.host.SableHost;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -181,6 +183,27 @@ public final class BeamTrace {
     /** How far a beam of this shape reaches: its own range, capped by the server's {@code maxBeamRange}. */
     public static double range(ConeFalloff shape) {
         return Math.min(shape.range(), LightworksConfig.maxBeamRange());
+    }
+
+    /** Cones cut to {@link #cappedAt}, by the cone they were cut from, so a light's shape stays one object. */
+    private static final Map<ConeFalloff, ConeFalloff> CAPPED = new ConcurrentHashMap<>();
+    private static volatile int cappedAt = -1;
+
+    /**
+     * {@code shape} cut to the server's {@code maxBeamRange} ({@link ConeFalloff#capped}): a beam longer than that fades
+     * out by the limit, light, spot and visible beam alike, instead of stopping at full strength. Every light takes its
+     * shape through here.
+     */
+    public static ConeFalloff capped(ConeFalloff shape) {
+        int max = LightworksConfig.maxBeamRange();
+        if (shape.range() <= max) {
+            return shape;
+        }
+        if (max != cappedAt) {
+            CAPPED.clear();
+            cappedAt = max;
+        }
+        return CAPPED.computeIfAbsent(shape, s -> s.capped(max));
     }
 
     /** Where part of a beam landed: the ray that hit, its direction and the light there (0 to 15 at full brightness). */

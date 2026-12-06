@@ -39,9 +39,10 @@ public final class LightworksConfig {
                 .translation("lightworks.configuration.invertRedstone")
                 .define("invertRedstone", false);
         MAX_BEAM_RANGE = builder
-                .comment("Longest beam in blocks. Beams end at their own range or here, whichever is shorter.")
+                .comment("Longest beam in blocks. Beams end at their own range or here, whichever is shorter; one cut short",
+                        "fades out by here rather than stopping.")
                 .translation("lightworks.configuration.maxBeamRange")
-                .defineInRange("maxBeamRange", 48, 8, 64);
+                .defineInRange("maxBeamRange", 64, 8, 64);
         LIGHTS_NEED_POWER = builder
                 .comment("Placed lights need power: Forge Energy (FE) from any energy mod's cables, taken on any side.",
                         "Short of it they dim, without it they go dark. Lights on contraptions, trains and Sable vehicles,",
@@ -140,7 +141,7 @@ public final class LightworksConfig {
     }
 
     public static int maxBeamRange() {
-        return SPEC.isLoaded() ? MAX_BEAM_RANGE.get() : 48;
+        return SPEC.isLoaded() ? MAX_BEAM_RANGE.get() : MAX_BEAM_RANGE.getDefault();
     }
 
     /** Brightness 0-15 a light shows for the strongest redstone signal around it. */

@@ -2,6 +2,7 @@ package com.goldskinmc.lightworks.content.carried;
 
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.host.BeamPose;
+import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamSource;
 import com.goldskinmc.lightworks.light.ClientBeam;
 import com.goldskinmc.lightworks.render.CardboardBoxLamp;
@@ -97,7 +98,7 @@ public final class CarriedBeam implements BeamSource {
         this.player = player;
         this.type = type;
         this.worn = worn;
-        this.beam = new ClientBeam(Objects.requireNonNull(type.beam()), (float) type.lensHalf());
+        this.beam = new ClientBeam(BeamTrace.capped(Objects.requireNonNull(type.beam())), (float) type.lensHalf());
         // Turned with the mouse: LambDynamicLights' light follows the beam each frame
         this.beam.followSpotEveryFrame();
         // Aimed from the hand at the crosshair: its sides end near where it lands, not on into the sky

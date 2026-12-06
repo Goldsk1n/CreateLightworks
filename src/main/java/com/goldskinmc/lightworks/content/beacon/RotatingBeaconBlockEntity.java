@@ -47,7 +47,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
     private static final int RETRACE_INTERVAL_TICKS = 5;
 
     private final LightType type = LightType.ROTATING_BEACON;
-    private final ConeFalloff shape = Objects.requireNonNull(type.beam());
+    private final ConeFalloff shape = BeamTrace.capped(Objects.requireNonNull(type.beam()));
     private final LightState state = new LightState();
     private final LightPower power = new LightPower(type, this);
     private final SpinAngle rotor = new SpinAngle();

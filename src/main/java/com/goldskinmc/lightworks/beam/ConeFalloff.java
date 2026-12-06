@@ -12,6 +12,8 @@ public final class ConeFalloff {
     private static final double BEAM_FADE_SHARE = 0.25;
     /** The fade is at least this wide, in blocks, so it stays smooth on a near wall. */
     private static final double BEAM_FADE_MIN = 0.4;
+    /** A cone cut short ({@link #capped}) fades out over at most this share of its new reach. */
+    private static final double CAP_FADE_SHARE = 0.25;
 
     private final double coreDegrees;
     private final double edgeDegrees;
@@ -83,6 +85,19 @@ public final class ConeFalloff {
         double cap = Math.max(range, Focus.MAX_RANGE);
         reach = Math.min(reach, cap / range);
         return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity);
+    }
+
+    /**
+     * This cone reaching no farther than {@code max} blocks. Its light still fades to nothing at the new end rather than
+     * stopping there: over its own fade or a quarter of {@code max}, whichever is shorter, with full light kept up to
+     * where that fade starts. Unchanged if it never reached that far.
+     */
+    public ConeFalloff capped(double max) {
+        if (range <= max) {
+            return this;
+        }
+        double fade = Math.min(range - fullRange, max * CAP_FADE_SHARE);
+        return new ConeFalloff(coreDegrees, edgeDegrees, Math.min(fullRange, max - fade), max, intensity);
     }
 
     /**

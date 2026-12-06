@@ -59,7 +59,7 @@ public final class CarriedSensing {
 
     /** Tells sensors in reach of a lamp carried by {@code player} where its beam is. */
     public static void shine(Player player, LightType type, @Nullable DyeColor colour) {
-        ConeFalloff shape = Objects.requireNonNull(type.beam());
+        ConeFalloff shape = BeamTrace.capped(Objects.requireNonNull(type.beam()));
         Vec3 look = player.getViewVector(1);
         Vec3 origin = player.getEyePosition().add(look.scale(AHEAD));
         if (!BeamSensors.anyWithin(player.level(), origin, BeamTrace.range(shape))) {

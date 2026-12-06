@@ -66,7 +66,8 @@ class FocusTest {
      */
     @Test
     void reachAtLightFifteenAndEight() {
-        double[][] searchlight = {{25.7, 31.6}, {32.5, 40.0}, {43.4, 48.0}};
+        // Cut to 48 blocks, the narrowest Searchlight fades out over the last 12
+        double[][] searchlight = {{25.7, 31.6}, {32.5, 40.0}, {36.4, 42.0}};
         double[][] flood = {{9.7, 12.6}, {12.3, 16.0}, {19.4, 25.3}};
         int[] steps = {0, Focus.PLAIN, Focus.STEPS - 1};
         for (int i = 0; i < 3; i++) {
@@ -75,7 +76,24 @@ class FocusTest {
             assertEquals(flood[i][0], Focus.reach(FLOODLIGHT, steps[i], 15, 48), 0.05);
             assertEquals(flood[i][1], Focus.reach(FLOODLIGHT, steps[i], 8, 48), 0.05);
         }
-        // With the longest beam raised to 64, the narrowest Searchlight's light 8 reaches 53 blocks
+        // With the longest beam raised to 64 the narrowest Searchlight keeps its own reach
+        assertEquals(43.4, Focus.reach(SEARCHLIGHT, Focus.STEPS - 1, 15, 64), 0.05);
         assertEquals(53.3, Focus.reach(SEARCHLIGHT, Focus.STEPS - 1, 8, 64), 0.05);
+    }
+
+    @Test
+    void aCutConeFadesToNothingAtTheLimit() {
+        ConeFalloff narrow = SEARCHLIGHT.focused(Focus.scale(Focus.STEPS - 1));
+        ConeFalloff cut = narrow.capped(48);
+        assertEquals(48, cut.range(), 1e-9);
+        assertEquals(36, cut.fullRange(), 1e-9);
+        assertEquals(15, cut.onAxis(30), 1e-9);
+        assertEquals(1.25, cut.onAxis(47), 1e-9);
+        assertEquals(0, cut.onAxis(48), 1e-9);
+        // A cone ending short of the limit is left as it is; cut by 4, the Floodlight fades over the last quarter
+        assertSame(SEARCHLIGHT, SEARCHLIGHT.capped(48));
+        ConeFalloff flood = FLOODLIGHT.capped(16);
+        assertEquals(12, flood.fullRange(), 1e-9);
+        assertEquals(16, flood.range(), 1e-9);
     }
 }

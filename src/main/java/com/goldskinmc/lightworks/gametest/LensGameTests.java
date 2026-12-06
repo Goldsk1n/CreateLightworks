@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks.gametest;
 
 import com.goldskinmc.lightworks.Lightworks;
+import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
@@ -60,7 +61,8 @@ public final class LensGameTests {
                 .thenExecute(() -> light.setLens(true, 15, false))
                 .thenExecuteAfter(1, () -> {
                     assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST);
-                    helper.assertTrue(light.beamShape().range() == Focus.MAX_RANGE,
+                    // Its own 64 blocks, or as far as the world's longest beam allows (an older config file keeps 48)
+                    helper.assertTrue(light.beamShape().range() == Math.min(Focus.MAX_RANGE, LightworksConfig.maxBeamRange()),
                             "narrowest beam reaches " + light.beamShape().range());
                 })
                 .thenExecute(() -> light.setLens(true, 0, false))

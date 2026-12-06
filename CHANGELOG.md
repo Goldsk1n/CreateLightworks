@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Server config `maxBeamRange` now defaults to 64 blocks (was 48), and a beam cut short by it fades out toward the
+  limit, light, spot and visible beam alike, instead of stopping at full strength. Worlds keep the value already in their
+  config file.
 - The licence changes from MIT to PolyForm Shield 1.0.0 from this version on: modpacks, servers, add-ons and
   compatibility code stay allowed, while using the code in a competing mod, a re-upload or an unofficial port is not.
   Versions up to 1.2.0 stay under MIT. See the README for a plain summary.

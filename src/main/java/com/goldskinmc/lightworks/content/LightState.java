@@ -3,6 +3,7 @@ package com.goldskinmc.lightworks.content;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.beam.Focus;
+import com.goldskinmc.lightworks.light.BeamTrace;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.CompoundTag;
@@ -186,7 +187,7 @@ public final class LightState {
         ConeFalloff own = type.beam();
         int step = focusStep();
         if (own == null || step == Focus.PLAIN) {
-            return own;
+            return own == null ? null : BeamTrace.capped(own);
         }
         ConeFalloff[] steps = FOCUSED.computeIfAbsent(type, t -> new ConeFalloff[Focus.STEPS]);
         ConeFalloff focused = steps[step];
@@ -194,7 +195,7 @@ public final class LightState {
             focused = own.focused(Focus.scale(step));
             steps[step] = focused;
         }
-        return focused;
+        return BeamTrace.capped(focused);
     }
 
     public void write(CompoundTag tag) {
