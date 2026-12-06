@@ -9,9 +9,12 @@ import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -79,6 +82,22 @@ public class PanTiltHeadBlock extends DirectionalKineticBlock implements IBE<Pan
         if (!level.isClientSide) {
             withBlockEntityDo(level, pos, PanTiltHeadBlockEntity::updateSignal);
         }
+    }
+
+    /** Sneak + Wrench unlinks a head linked to a radar network first; otherwise it picks the head up. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        Level level = context.getLevel();
+        if (level.getBlockEntity(context.getClickedPos()) instanceof PanTiltHeadBlockEntity head && head.radarNetwork() != null) {
+            if (!level.isClientSide) {
+                head.linkRadarNetwork(null);
+                if (context.getPlayer() != null) {
+                    context.getPlayer().displayClientMessage(Component.translatable("lightworks.radar.unlinked"), true);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return super.onSneakWrenched(state, context);
     }
 
     @Override

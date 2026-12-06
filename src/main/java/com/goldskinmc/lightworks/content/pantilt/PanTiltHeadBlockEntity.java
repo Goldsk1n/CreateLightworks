@@ -292,9 +292,23 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
                 Math.round(elevation(0)));
         LightGoggles.line(tooltip, "tilt_signal", ChatFormatting.RED, signal, Math.round(targetTilt()));
         LightGoggles.line(tooltip, "sweep", ChatFormatting.AQUA, SweepBoard.named(sweepBoard.getValue()));
+        if (radarNetwork != null) {
+            if (!following) {
+                LightGoggles.line(tooltip, "radar_none", ChatFormatting.GOLD);
+            } else if (getSpeed() == 0) {
+                LightGoggles.line(tooltip, "radar_still", ChatFormatting.GOLD);
+            } else {
+                LightGoggles.line(tooltip, "radar", ChatFormatting.AQUA);
+            }
+        }
         if (isPlayerSneaking) {
             LightGoggles.hint(tooltip, "pan_tilt");
             LightGoggles.hint(tooltip, "sweep");
+            if (radarNetwork != null) {
+                LightGoggles.hint(tooltip, "radar_unlink");
+            } else if (Radars.loaded()) {
+                LightGoggles.hint(tooltip, "radar_link");
+            }
             LightGoggles.hint(tooltip, "clipboard");
         }
         return true;

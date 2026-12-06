@@ -56,6 +56,15 @@ public final class LightworksLang {
         add("lightworks.goggles.sweep.label", "Sweep:");
         add("lightworks.goggles.sweep", "%s");
         add("lightworks.radar.linked", "Linked to the radar network: the light follows its selected contact");
+        add("lightworks.radar.unlinked", "Unlinked from the radar network");
+        add("lightworks.goggles.radar.label", "Radar:");
+        add("lightworks.goggles.radar", "following its selected contact");
+        add("lightworks.goggles.radar_none.label", "Radar:");
+        add("lightworks.goggles.radar_none", "linked, no contact selected");
+        add("lightworks.goggles.radar_still.label", "Radar:");
+        add("lightworks.goggles.radar_still", "needs rotation to follow");
+        add("lightworks.goggles.hint.radar_link", "Data Link from a radar's Network Filterer: the light follows its contact");
+        add("lightworks.goggles.hint.radar_unlink", "Sneak + Wrench unlinks the radar");
         add("lightworks.goggles.pattern.label", "Pattern:");
         add("lightworks.goggles.pattern", "%s");
         add("lightworks.goggles.hint.aim", "Hold R-click on Pan or Tilt to aim");
