@@ -34,6 +34,11 @@ public final class SensedMovingBeam {
         this.localDirection = new Vec3(d[0], d[1], d[2]);
     }
 
+    /** The beam's shape, with the lens and focus the light had when its contraption was assembled. */
+    public ConeFalloff shape() {
+        return shape;
+    }
+
     /** A server tick: tells sensors in reach where the beam is. */
     public void tick() {
         BeamPose pose = ContraptionHost.toWorld(context, localDirection, state.lensDistance(type));
