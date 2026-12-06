@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks.gametest;
 
 import com.goldskinmc.lightworks.Lightworks;
+import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.beam.PanTilt;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlock;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlockEntity;
@@ -96,6 +97,46 @@ public final class ClipboardGameTests {
         // Already that colour: nothing to dye
         paste(helper, player, TO);
         helper.assertTrue(dye.getCount() == 1, "a second paste should use no dye, left " + dye.getCount());
+        helper.succeed();
+    }
+
+    /**
+     * A lens's focus and redstone mode copy onto a light that has a lens, between kinds of light; a light without one
+     * gets no lens, and a copy from a light without a lens leaves the focus as it was.
+     */
+    @GameTest(template = EMPTY)
+    public static void focusCopiesOntoALens(GameTestHelper helper) {
+        BlockPos bare = new BlockPos(1, 1, 3);
+        searchlight(helper, FROM);
+        helper.setBlock(TO, LightworksBlocks.FLOODLIGHT.getDefaultState().setValue(DirectionalLightBlock.FACING, Direction.UP));
+        searchlight(helper, bare);
+        DirectionalLightBlockEntity from = helper.getBlockEntity(FROM);
+        DirectionalLightBlockEntity to = helper.getBlockEntity(TO);
+        DirectionalLightBlockEntity without = helper.getBlockEntity(bare);
+        from.setLens(true, 13, false);
+        to.setLens(true, 2, false);
+        Player player = withClipboard(helper);
+
+        copy(helper, player, FROM);
+        paste(helper, player, TO);
+        paste(helper, player, bare);
+        helper.assertTrue(to.lightState().focus() == 13 && !to.lightState().focusByRedstone(),
+                "pasted focus " + to.lightState().focus() + ", by redstone " + to.lightState().focusByRedstone());
+        helper.assertTrue(to.beamShape().coreDegrees() < LightType.FLOODLIGHT.beam().coreDegrees(),
+                "the pasted focus did not narrow the beam: " + to.beamShape().coreDegrees());
+        helper.assertTrue(!without.lightState().lens(), "a paste fitted a lens");
+
+        // The redstone mode comes along
+        from.setLens(true, 13, true);
+        copy(helper, player, FROM);
+        paste(helper, player, TO);
+        helper.assertTrue(to.lightState().focusByRedstone(), "the redstone mode did not paste");
+
+        // From a light without a lens: the focus stays
+        copy(helper, player, bare);
+        paste(helper, player, TO);
+        helper.assertTrue(to.lightState().lens() && to.lightState().focus() == 13,
+                "a copy without a lens changed the focus to " + to.lightState().focus());
         helper.succeed();
     }
 

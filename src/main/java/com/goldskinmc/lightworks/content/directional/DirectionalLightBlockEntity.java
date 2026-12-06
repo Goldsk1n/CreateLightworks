@@ -65,6 +65,8 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private static final String BOARD_TILT = "BoardTilt";
     private static final String CLIPBOARD_PAN = "Pan";
     private static final String CLIPBOARD_TILT = "Tilt";
+    private static final String CLIPBOARD_FOCUS = "Focus";
+    private static final String CLIPBOARD_FOCUS_BY_REDSTONE = "FocusByRedstone";
     /** How often the beam is re-traced to notice blocks placed or removed in its path. */
     private static final int RETRACE_INTERVAL_TICKS = 5;
 
@@ -607,13 +609,20 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         return LightClipboard.KEY;
     }
 
-    /** Colour and aim, as the Pan and Tilt boards show it: relative to the mount, so a row of lights ends up parallel. */
+    /**
+     * Colour and aim, as the Pan and Tilt boards show it: relative to the mount, so a row of lights ends up parallel.
+     * With a lens fitted, its focus and whether redstone sets it too; the lens itself is never copied.
+     */
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
         LightClipboard.writeColour(tag, state);
         PanTilt aim = panTilt();
         tag.putInt(CLIPBOARD_PAN, aim.pan());
         tag.putInt(CLIPBOARD_TILT, aim.tilt());
+        if (state.lens()) {
+            tag.putInt(CLIPBOARD_FOCUS, state.focus());
+            tag.putBoolean(CLIPBOARD_FOCUS_BY_REDSTONE, state.focusByRedstone());
+        }
         return true;
     }
 
@@ -630,6 +639,10 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         LightClipboard.readColour(tag, state, player);
         if (tag.contains(CLIPBOARD_TILT)) {
             setPanTilt(new PanTilt(tag.getInt(CLIPBOARD_PAN), tag.getInt(CLIPBOARD_TILT)));
+        }
+        // Only onto a lens already fitted: the Clipboard sets a focus, it does not hand out lenses
+        if (tag.contains(CLIPBOARD_FOCUS) && state.lens()) {
+            setLens(true, Mth.clamp(tag.getInt(CLIPBOARD_FOCUS), 0, Focus.STEPS - 1), tag.getBoolean(CLIPBOARD_FOCUS_BY_REDSTONE));
         }
         notifyUpdate();
         return true;
