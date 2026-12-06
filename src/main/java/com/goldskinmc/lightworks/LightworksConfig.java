@@ -25,6 +25,7 @@ public final class LightworksConfig {
     private static boolean invertRedstoneUnloaded = false;
     private static boolean lightsNeedPowerUnloaded = false;
     private static boolean lightsMeltSnowUnloaded = false;
+    private static int maxBeamRangeUnloaded = 64;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -141,7 +142,16 @@ public final class LightworksConfig {
     }
 
     public static int maxBeamRange() {
-        return SPEC.isLoaded() ? MAX_BEAM_RANGE.get() : MAX_BEAM_RANGE.getDefault();
+        return SPEC.isLoaded() ? MAX_BEAM_RANGE.get() : maxBeamRangeUnloaded;
+    }
+
+    /** Changes the setting in memory only (game tests, {@link ConfigMigration}, which saves it itself). */
+    public static void setMaxBeamRange(int blocks) {
+        if (SPEC.isLoaded()) {
+            MAX_BEAM_RANGE.set(blocks);
+        } else {
+            maxBeamRangeUnloaded = blocks;
+        }
     }
 
     /** Brightness 0-15 a light shows for the strongest redstone signal around it. */

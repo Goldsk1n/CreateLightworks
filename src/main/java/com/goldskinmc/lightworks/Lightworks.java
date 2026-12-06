@@ -64,6 +64,7 @@ public final class Lightworks {
         modBus.addListener(RegisterCapabilitiesEvent.class, LightPower::registerCapabilities);
         modBus.addListener(GatherDataEvent.class, PonderSchematics::gatherData);
         container.registerConfig(ModConfig.Type.SERVER, LightworksConfig.SPEC);
+        ConfigMigration.register();
         LightworksLang.register();
     }
 
