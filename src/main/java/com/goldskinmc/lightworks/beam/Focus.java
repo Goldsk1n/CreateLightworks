@@ -13,8 +13,17 @@ public final class Focus {
     public static final double NARROWEST = 0.4;
     /** A focused beam reaches no farther than this, in blocks. */
     public static final double MAX_RANGE = 64;
+    /** How far a lens slides out along the beam from its widest focus to its narrowest, in blocks (2.5 pixels). */
+    public static final double SLIDE = 2.5 / 16;
+    /** How far in front of a light's own lens a fitted lens's glass sits at its widest focus, in blocks. */
+    public static final double GLASS_AHEAD = 0.4 / 16;
 
     private Focus() {
+    }
+
+    /** How far the lens has slid out at step {@code step}, in blocks: none at the widest, {@link #SLIDE} at the narrowest. */
+    public static double slide(int step) {
+        return SLIDE * Math.max(0, Math.min(STEPS - 1, step)) / (STEPS - 1);
     }
 
     /** How many times the light's own cone angles step {@code step} gives (clamped to 0-15). */

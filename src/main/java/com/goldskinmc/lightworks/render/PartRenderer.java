@@ -46,19 +46,39 @@ public final class PartRenderer {
      */
     public static void lens(PoseStack poseStack, MultiBufferSource buffers, String part, int rgb, float intensity,
             int worldLight) {
+        drawLens(poseStack, buffers.getBuffer(RenderType.cutout()), part, rgb, 0, intensity, worldLight);
+    }
+
+    /**
+     * Draws a fitted Focusing Lens's glass {@code focusing_lens/<light>_glass} as {@link #lens} draws a light's own: its
+     * glass has a cool tint of its own, so it takes the light's colour only halfway. {@code translucent} glass lets the
+     * light's own lens show through (the Floodlight's grid).
+     */
+    public static void focusLens(PoseStack poseStack, MultiBufferSource buffers, String part, int rgb, float intensity,
+            int worldLight, boolean translucent) {
+        VertexConsumer out = buffers.getBuffer(translucent ? RenderType.translucent() : RenderType.cutout());
+        drawLens(poseStack, out, part, rgb, 0.5f, intensity, worldLight);
+    }
+
+    /** A lens part tinted {@code rgb} taken {@code toWhite} of the way to white, and its core while lit. */
+    private static void drawLens(PoseStack poseStack, VertexConsumer out, String part, int rgb, float toWhite,
+            float intensity, int worldLight) {
         float k = UNLIT_LENS + (1 - UNLIT_LENS) * Math.max(0, Math.min(1, intensity));
-        float red = (rgb >> 16 & 0xFF) / 255f;
-        float green = (rgb >> 8 & 0xFF) / 255f;
-        float blue = (rgb & 0xFF) / 255f;
+        float red = mix((rgb >> 16 & 0xFF) / 255f, toWhite);
+        float green = mix((rgb >> 8 & 0xFF) / 255f, toWhite);
+        float blue = mix((rgb & 0xFF) / 255f, toWhite);
         boolean lit = intensity > 0.02f;
         int light = lit ? LightTexture.FULL_BRIGHT : worldLight;
-        VertexConsumer out = buffers.getBuffer(RenderType.cutout());
         draw(poseStack, out, Partials.get(part), red * k, green * k, blue * k, light, false);
         String core = part + "_core";
         if (lit && Partials.has(core)) {
             draw(poseStack, out, Partials.get(core), (red + CORE_RED) / 2 * k, (green + CORE_GREEN) / 2 * k,
                     (blue + CORE_BLUE) / 2 * k, light, false);
         }
+    }
+
+    private static float mix(float channel, float toWhite) {
+        return channel + (1 - channel) * toWhite;
     }
 
     private static void draw(PoseStack poseStack, VertexConsumer out, BakedModel model, float red, float green,

@@ -47,4 +47,15 @@ class FocusTest {
         ConeFalloff flood = FLOODLIGHT.focused(Focus.WIDEST);
         assertEquals(48, flood.coreDegrees(), 1e-9);
     }
+
+    @Test
+    void lensSlidesOutAsTheFocusNarrows() {
+        assertEquals(0, Focus.slide(0), 1e-12);
+        assertEquals(Focus.SLIDE, Focus.slide(Focus.STEPS - 1), 1e-12);
+        for (int step = 1; step < Focus.STEPS; step++) {
+            assertTrue(Focus.slide(step) > Focus.slide(step - 1), "slide does not grow at step " + step);
+        }
+        // Out of range steps clamp, as the cone's do
+        assertEquals(Focus.SLIDE, Focus.slide(40), 1e-12);
+    }
 }

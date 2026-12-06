@@ -173,6 +173,14 @@ public final class LightState {
         return !lens ? Focus.PLAIN : focusByRedstone ? signal : focus;
     }
 
+    /**
+     * How far in front of the block's centre the beam starts, in blocks: {@code type}'s own lens, or with a lens fitted
+     * its glass, which slides out as the focus narrows ({@link Focus#slide}).
+     */
+    public double lensDistance(LightType type) {
+        return type.lensDistance() + (lens ? Focus.GLASS_AHEAD + Focus.slide(focusStep()) : 0);
+    }
+
     /** {@code type}'s cone as this light's lens focuses it; the type's own cone without a lens. */
     public ConeFalloff shape(LightType type) {
         ConeFalloff own = type.beam();

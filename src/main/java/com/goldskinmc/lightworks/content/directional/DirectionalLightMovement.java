@@ -100,7 +100,7 @@ public class DirectionalLightMovement implements MovementBehaviour {
             int worldLight = context.position == null ? 0
                     : LevelRenderer.getLightColor(context.world, BlockPos.containing(context.position));
             DirectionalLightRenderer.renderLens(poseStack, buffer, light.type(), light.facing(), light.yaw(),
-                    light.elevation(), light.rgb(), light.beam().brightness() / 15f, worldLight);
+                    light.elevation(), light.rgb(), light.beam().brightness() / 15f, light.lensSlide(), worldLight);
             poseStack.popPose();
             // The beam itself is drawn in the world (MovingBeamPass): this is skipped while the contraption is out of view
         }

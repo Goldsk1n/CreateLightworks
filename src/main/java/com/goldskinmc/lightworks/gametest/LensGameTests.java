@@ -189,4 +189,25 @@ public final class LensGameTests {
                 })
                 .thenSucceed();
     }
+
+    /** The beam starts at a fitted lens's glass, which slides out as the focus narrows. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void beamStartsAtTheSlidingLens(GameTestHelper helper) {
+        DirectionalLightBlockEntity light = searchlight(helper);
+        Vec3 centre = Vec3.atCenterOf(helper.absolutePos(LIGHT));
+        helper.startSequence()
+                .thenExecute(() -> assertStart(helper, light, centre, LightType.SEARCHLIGHT.lensDistance()))
+                .thenExecute(() -> light.setLens(true, 0, false))
+                .thenExecuteAfter(1, () -> assertStart(helper, light, centre,
+                        LightType.SEARCHLIGHT.lensDistance() + Focus.GLASS_AHEAD))
+                .thenExecute(() -> light.setLens(true, 15, false))
+                .thenExecuteAfter(1, () -> assertStart(helper, light, centre,
+                        LightType.SEARCHLIGHT.lensDistance() + Focus.GLASS_AHEAD + Focus.SLIDE))
+                .thenSucceed();
+    }
+
+    private static void assertStart(GameTestHelper helper, DirectionalLightBlockEntity light, Vec3 centre, double expected) {
+        double distance = light.beamOrigin().distanceTo(centre);
+        helper.assertTrue(Math.abs(distance - expected) < 1e-6, "beam starts " + distance + " from the centre, not " + expected);
+    }
 }

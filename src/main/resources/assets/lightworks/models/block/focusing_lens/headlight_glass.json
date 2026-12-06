@@ -1,0 +1,77 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "sheet": "lightworks:block/focusing_lens",
+    "particle": "create:block/brass_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        13.1,
+        5
+      ],
+      "to": [
+        11,
+        13.2,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.0,
+            8.5,
+            14.0,
+            8.55
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            11.0,
+            8.5,
+            14.0,
+            8.55
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            11.0,
+            8.5,
+            14.0,
+            8.55
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            11.0,
+            8.5,
+            14.0,
+            8.55
+          ],
+          "texture": "#sheet"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            5.0,
+            3.0,
+            8.0
+          ],
+          "texture": "#sheet"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            5.0,
+            3.0,
+            8.0
+          ],
+          "texture": "#sheet"
+        }
+      }
+    }
+  ]
+}

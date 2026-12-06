@@ -125,7 +125,7 @@ public class FocusBoard extends ScrollValueBehaviour {
     /** On the lens's face, square to the beam, wherever the light points. */
     static class OnLens extends ValueBoxTransform {
         private static final float SIZE = 6f / 16;
-        /** How far in front of the lens's glass the box sits. */
+        /** How far in front of the fitted lens's glass the box sits. */
         private static final double CLEAR = 0.6 / 16;
 
         private final DirectionalLightBlockEntity light;
@@ -140,7 +140,7 @@ public class FocusBoard extends ScrollValueBehaviour {
 
         @Override
         public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
-            return new Vec3(0.5, 0.5, 0.5).add(axis().scale(light.lightType().lensDistance() + CLEAR));
+            return new Vec3(0.5, 0.5, 0.5).add(axis().scale(light.renderLensDistance(1) + CLEAR));
         }
 
         @Override
@@ -158,7 +158,7 @@ public class FocusBoard extends ScrollValueBehaviour {
         @Override
         public boolean testHit(LevelAccessor level, BlockPos pos, BlockState state, Vec3 localHit) {
             Vec3 a = axis();
-            Vec3 lens = new Vec3(0.5, 0.5, 0.5).add(a.scale(light.lightType().lensDistance()));
+            Vec3 lens = new Vec3(0.5, 0.5, 0.5).add(a.scale(light.lensDistance()));
             Vec3 d = localHit.subtract(lens);
             double along = d.dot(a);
             double across = d.subtract(a.scale(along)).length();

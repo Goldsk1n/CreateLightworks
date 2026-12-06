@@ -25,6 +25,9 @@ public final class Partials {
             "edge_light/lens",
             "headlamp/body", "headlamp/lens", "headlamp/lens_core",
             "beam_sensor/lens", "beam_sensor/lens_core",
+            "focusing_lens/searchlight_ring", "focusing_lens/searchlight_glass", "focusing_lens/searchlight_glass_core",
+            "focusing_lens/floodlight_ring", "focusing_lens/floodlight_glass", "focusing_lens/floodlight_glass_core",
+            "focusing_lens/headlight_ring", "focusing_lens/headlight_glass", "focusing_lens/headlight_glass_core",
     };
     private static final Map<String, ModelResourceLocation> MODELS = new LinkedHashMap<>();
 

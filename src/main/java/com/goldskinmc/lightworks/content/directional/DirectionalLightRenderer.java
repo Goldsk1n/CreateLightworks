@@ -40,14 +40,14 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
             renderBase(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], packedLight);
         }
         renderHead(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], aim[1],
-                light.lightState().rgb(light.lightType()), lit, packedLight);
+                light.lightState().rgb(light.lightType()), lit, light.lensSlide(partialTick), packedLight);
         if (inContraption) {
             return;
         }
         long start = Timer.start();
         Vec3 direction = light.beamDirection(partialTick);
         Vector3f axis = new Vector3f((float) direction.x, (float) direction.y, (float) direction.z);
-        Vector3f lens = new Vector3f(0.5f).add(new Vector3f(axis).mul((float) light.lightType().lensDistance()));
+        Vector3f lens = new Vector3f(0.5f).add(new Vector3f(axis).mul((float) light.renderLensDistance(partialTick)));
         BeamVisual.render(poseStack, buffers, lens, axis, light.beam(), light.lightState().rgb(light.lightType()));
         Timer.LIGHT_RENDER.stop(start);
     }
@@ -64,12 +64,14 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
     }
 
     /**
-     * Yoke, head and lens at the given aim, in block coordinates.
+     * Yoke, head and lens at the given aim, in block coordinates, with a fitted Focusing Lens's ring (and its glass with
+     * the lens).
      *
-     * @param lit lens brightness 0 to 1, or negative to leave the lens out
+     * @param lit       lens brightness 0 to 1, or negative to leave the lens out
+     * @param lensSlide how far a fitted Focusing Lens is slid out, in blocks, or negative without one
      */
     static void renderHead(PoseStack poseStack, MultiBufferSource buffers, LightType type, Housing housing,
-            Direction facing, float yaw, float elevation, int rgb, float lit, int packedLight) {
+            Direction facing, float yaw, float elevation, int rgb, float lit, float lensSlide, int packedLight) {
         String name = type.name();
         poseStack.pushPose();
         MountFrame.enter(poseStack, facing);
@@ -86,18 +88,42 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         if (lit >= 0) {
             PartRenderer.lens(poseStack, buffers, name + "/lens", rgb, lit, packedLight);
         }
+        if (lensSlide >= 0) {
+            poseStack.pushPose();
+            // Parts are modelled pointing up: the lens slides along the beam
+            poseStack.translate(0, lensSlide, 0);
+            PartRenderer.solid(poseStack, buffers, Partials.get("focusing_lens/" + name + "_ring"), packedLight);
+            if (lit >= 0) {
+                focusGlass(poseStack, buffers, type, rgb, lit, packedLight);
+            }
+            poseStack.popPose();
+        }
         poseStack.popPose();
     }
 
-    /** Lens only, for lights drawn inside a contraption (the head comes from the block entity copy). */
+    /** A fitted Focusing Lens's glass, at the current pose; the Floodlight's lets its own lens's grid show through. */
+    private static void focusGlass(PoseStack poseStack, MultiBufferSource buffers, LightType type, int rgb, float lit,
+            int packedLight) {
+        PartRenderer.focusLens(poseStack, buffers, "focusing_lens/" + type.name() + "_glass", rgb, lit, packedLight,
+                type == LightType.FLOODLIGHT);
+    }
+
+    /**
+     * Lens only, with a fitted Focusing Lens's glass ({@code lensSlide} as for {@link #renderHead}), for lights drawn
+     * inside a contraption (the head and the Focusing Lens's ring come from the block entity copy).
+     */
     static void renderLens(PoseStack poseStack, MultiBufferSource buffers, LightType type, Direction facing, float yaw,
-            float elevation, int rgb, float lit, int packedLight) {
+            float elevation, int rgb, float lit, float lensSlide, int packedLight) {
         poseStack.pushPose();
         MountFrame.enter(poseStack, facing);
         MountFrame.yaw(poseStack, yaw);
         MountFrame.tilt(poseStack, elevation);
         MountFrame.toCorner(poseStack);
         PartRenderer.lens(poseStack, buffers, type.name() + "/lens", rgb, lit, packedLight);
+        if (lensSlide >= 0) {
+            poseStack.translate(0, lensSlide, 0);
+            focusGlass(poseStack, buffers, type, rgb, lit, packedLight);
+        }
         poseStack.popPose();
     }
 

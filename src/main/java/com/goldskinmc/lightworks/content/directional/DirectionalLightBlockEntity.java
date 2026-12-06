@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks.content.directional;
 
 import com.goldskinmc.lightworks.LightworksConfig;
+import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.beam.PanTilt;
@@ -87,6 +88,8 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
      */
     @Nullable
     private float[] headAngles;
+    /** Client: how far the fitted lens is drawn slid out, last tick and this tick (it glides to its focus); NaN at first. */
+    private float shownSlide = Float.NaN, lastShownSlide = Float.NaN;
     /** Headlight on a Sable vehicle, client only: last seen moving the way it points. */
     private boolean leading = true;
     /** The Pan and Tilt boards' last values, or null; used while they still give the stored aim. */
@@ -126,6 +129,43 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     /** The cone the beam has now: the type's own, or as a fitted lens focuses it. */
     public ConeFalloff beamShape() {
         return shape;
+    }
+
+    /** How far in front of the block's centre the beam starts: the light's lens, or a fitted lens's glass. */
+    public double lensDistance() {
+        return state.lensDistance(type);
+    }
+
+    /**
+     * Client: how far a fitted lens is drawn slid out at this frame, in blocks, gliding over a few ticks when the focus
+     * changes; -1 without a lens. Copies drawn inside a contraption, which do not tick, show the focus as it is.
+     */
+    public float lensSlide(float partialTick) {
+        if (!state.lens()) {
+            return -1;
+        }
+        float target = (float) Focus.slide(state.focusStep());
+        if (Float.isNaN(shownSlide)) {
+            return target;
+        }
+        return lastShownSlide + (shownSlide - lastShownSlide) * partialTick;
+    }
+
+    /** The beam's start for drawing: like {@link #lensDistance()}, with the lens's glass where it is drawn this frame. */
+    public double renderLensDistance(float partialTick) {
+        float slide = lensSlide(partialTick);
+        return type.lensDistance() + (slide < 0 ? 0 : Focus.GLASS_AHEAD + slide);
+    }
+
+    private void glideLens() {
+        float target = state.lens() ? (float) Focus.slide(state.focusStep()) : 0;
+        if (Float.isNaN(shownSlide)) {
+            shownSlide = target;
+        }
+        lastShownSlide = shownSlide;
+        // The whole travel in about 8 ticks
+        float step = (float) Focus.SLIDE / 8;
+        shownSlide += Math.max(-step, Math.min(step, target - shownSlide));
     }
 
     /**
@@ -263,7 +303,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     }
 
     public Vec3 beamOrigin(float partialTick) {
-        return Vec3.atCenterOf(worldPosition).add(beamDirection(partialTick).scale(lightType().lensDistance()));
+        return Vec3.atCenterOf(worldPosition).add(beamDirection(partialTick).scale(lensDistance()));
     }
 
     static Vec3 direction(Direction facing, Aim aim) {
@@ -371,6 +411,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         refreshShape();
         if (level.isClientSide) {
             followMotion();
+            glideLens();
         } else if (power.tick(level, worldPosition, state, true)) {
             setChanged();
             sendData();

@@ -36,7 +36,7 @@ public final class SensedMovingBeam {
 
     /** A server tick: tells sensors in reach where the beam is. */
     public void tick() {
-        BeamPose pose = ContraptionHost.toWorld(context, localDirection, type.lensDistance());
+        BeamPose pose = ContraptionHost.toWorld(context, localDirection, state.lensDistance(type));
         if (type.followsMotion() && state.signal() == 0 && context.motion != null) {
             double along = context.motion.dot(pose.direction());
             if (Math.abs(along) > MovingBeam.MIN_MOTION) {

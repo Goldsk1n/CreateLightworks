@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content;
 
+import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.host.BeamPose;
@@ -49,7 +50,7 @@ public final class MovingBeam implements BeamSource {
         this.elevation = elevation;
         double[] d = Aim.direction(facing.getStepX(), facing.getStepY(), facing.getStepZ(), yaw, elevation);
         this.localDirection = new Vec3(d[0], d[1], d[2]);
-        this.lastPose = ContraptionHost.toWorld(context, localDirection, type.lensDistance());
+        this.lastPose = ContraptionHost.toWorld(context, localDirection, state.lensDistance(type));
     }
 
     public void tick() {
@@ -59,7 +60,7 @@ public final class MovingBeam implements BeamSource {
     }
 
     private void update() {
-        BeamPose pose = ContraptionHost.toWorld(context, localDirection, type.lensDistance());
+        BeamPose pose = ContraptionHost.toWorld(context, localDirection, state.lensDistance(type));
         lastPose = pose;
         // A redstone signal at assembly overrides the automatic swap: then it is lit both ways
         if (type.followsMotion() && state.signal() == 0 && context.motion != null) {
@@ -83,7 +84,7 @@ public final class MovingBeam implements BeamSource {
 
     /** Lens centre in the block's own coordinates, for drawing inside the contraption. */
     public Vector3f localLens() {
-        return new Vector3f(0.5f).add(localAxis().mul((float) type.lensDistance()));
+        return new Vector3f(0.5f).add(localAxis().mul((float) state.lensDistance(type)));
     }
 
     public Vector3f localAxis() {
@@ -92,6 +93,11 @@ public final class MovingBeam implements BeamSource {
 
     public int rgb() {
         return state.rgb(type);
+    }
+
+    /** How far a fitted lens is slid out, in blocks; -1 without a lens. */
+    public float lensSlide() {
+        return state.lens() ? (float) Focus.slide(state.focusStep()) : -1;
     }
 
     /** The client world the contraption is in. */
@@ -122,7 +128,7 @@ public final class MovingBeam implements BeamSource {
 
     @Override
     public BeamPose renderBeam(float partialTick) {
-        return ContraptionHost.toWorldForRender(context, localDirection, type.lensDistance(), partialTick);
+        return ContraptionHost.toWorldForRender(context, localDirection, state.lensDistance(type), partialTick);
     }
 
     @Override
