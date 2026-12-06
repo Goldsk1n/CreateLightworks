@@ -86,6 +86,25 @@ final class Layouts {
         static final BlockPos WALL_TO = new BlockPos(6, 3, 4);
     }
 
+    /**
+     * The Focusing Lens: first a Deployer with Sand Paper over a Depot, driven by a motor on its west; then a Searchlight
+     * on the north face of a pillar in the south, pointing north and down at the plate (a light on the floor cannot aim
+     * below level), so its lens faces the camera and its spot lands on the floor, with a lever beside the pillar.
+     */
+    static final class Lens {
+        static final int SIZE = 7;
+        static final int HEIGHT = 5;
+        static final BlockPos DEPOT = new BlockPos(3, 1, 2);
+        static final BlockPos DEPLOYER = new BlockPos(3, 3, 2);
+        static final BlockPos MOTOR = new BlockPos(2, 3, 2);
+        static final BlockPos PILLAR_FROM = new BlockPos(3, 1, 6);
+        static final BlockPos PILLAR_TO = new BlockPos(3, 3, 6);
+        static final BlockPos LIGHT = new BlockPos(3, 3, 5);
+        static final BlockPos LEVER = new BlockPos(2, 1, 5);
+        /** Where the beam lands: its top face. */
+        static final BlockPos TARGET = new BlockPos(3, 0, 2);
+    }
+
     /** Housings: three lights in a row before a wall. */
     static final class Housing {
         static final int SIZE = 7;

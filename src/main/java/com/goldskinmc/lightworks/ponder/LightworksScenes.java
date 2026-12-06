@@ -4,6 +4,8 @@ import com.simibubi.create.AllBlocks;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.Lightworks;
 import com.goldskinmc.lightworks.beam.Aim;
+import com.goldskinmc.lightworks.beam.Focus;
+import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlockEntity;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlockEntity;
@@ -44,6 +46,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -83,6 +86,10 @@ final class LightworksScenes {
                         LightworksBlocks.ROTATING_BEACON, LightworksBlocks.WARNING_LIGHT, LightworksBlocks.TAIL_LIGHT,
                         AllBlocks.ANDESITE_CASING, AllBlocks.COPPER_CASING, AllBlocks.INDUSTRIAL_IRON_BLOCK)
                 .addStoryBoard("housing", LightworksScenes::housing, LIGHTS);
+        // The lens: under both lens items, and after the housing for every light that takes one
+        scenes.forComponents(LightworksItems.FOCUSING_LENS, LightworksItems.POLISHED_LENS, LightworksBlocks.SEARCHLIGHT,
+                        LightworksBlocks.FLOODLIGHT, LightworksBlocks.HEADLIGHT)
+                .addStoryBoard("focusing_lens", LightworksScenes::focusingLens, LIGHTS);
     }
 
     static void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
@@ -103,7 +110,8 @@ final class LightworksScenes {
                 .add(LightworksBlocks.TAIL_LIGHT)
                 .add(LightworksBlocks.EDGE_LIGHT)
                 .add(LightworksBlocks.BEAM_SENSOR)
-                .add(LightworksItems.FLASHLIGHT);
+                .add(LightworksItems.FLASHLIGHT)
+                .add(LightworksItems.FOCUSING_LENS);
         tags.addToTag(AllCreatePonderTags.KINETIC_APPLIANCES)
                 .add(LightworksBlocks.PAN_TILT_HEAD)
                 .add(LightworksBlocks.ROTATING_BEACON);
@@ -248,6 +256,162 @@ final class LightworksScenes {
                 .pointAt(searchlightTop);
         scene.idle(60);
         scene.markAsFinished();
+    }
+
+    /**
+     * The Focusing Lens: polished from a Glass Pane by a Deployer with Sand Paper, then fitted to a Searchlight, whose
+     * Focus box narrows and widens the beam; its second row hands the focus to redstone; sneak + Wrench takes it off.
+     */
+    static void focusingLens(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("focusing_lens", "Focusing a beam with a lens");
+        scene.configureBasePlate(0, 0, Layouts.Lens.SIZE);
+        scene.showBasePlate();
+        scene.idle(10);
+
+        BlockPos depot = Layouts.Lens.DEPOT;
+        BlockPos deployer = Layouts.Lens.DEPLOYER;
+        Selection press = util.select().position(deployer).add(util.select().position(Layouts.Lens.MOTOR));
+        scene.world().showSection(util.select().position(depot), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(press, Direction.DOWN);
+        scene.world().setKineticSpeed(press, 32);
+        scene.idle(10);
+        ItemStack paper = AllItems.SAND_PAPER.asStack();
+        Vec3 deployerSide = util.vector().blockSurface(deployer, Direction.NORTH);
+        scene.overlay().showControls(deployerSide, Pointing.LEFT, 30).withItem(paper);
+        scene.idle(7);
+        scene.world().modifyBlockEntityNBT(util.select().position(deployer), DeployerBlockEntity.class,
+                nbt -> nbt.put("HeldItem", paper.saveOptional(scene.world().getHolderLookupProvider())));
+        scene.idle(10);
+        ItemStack pane = new ItemStack(Items.GLASS_PANE);
+        scene.world().createItemOnBeltLike(depot, Direction.NORTH, pane);
+        scene.idle(10);
+        scene.overlay().showText(70)
+                .attachKeyFrame()
+                .text("Sand Paper polishes a Glass Pane into a Polished Lens")
+                .placeNearTarget()
+                .pointAt(deployerSide);
+        scene.idle(20);
+        scene.world().moveDeployer(deployer, 1, 25);
+        scene.idle(25);
+        scene.world().moveDeployer(deployer, -1, 25);
+        scene.world().removeItemsFromBelt(depot);
+        ItemStack polished = LightworksItems.POLISHED_LENS.asStack();
+        scene.world().createItemOnBeltLike(depot, Direction.UP, polished);
+        scene.idle(35);
+
+        Vec3 depotTop = util.vector().topOf(depot);
+        scene.overlay().showControls(depotTop, Pointing.DOWN, 50).withItem(LightworksItems.FOCUSING_LENS.asStack());
+        scene.overlay().showText(60)
+                .text("Four Brass Nuggets round it make a Focusing Lens")
+                .placeNearTarget()
+                .pointAt(depotTop);
+        scene.idle(70);
+
+        scene.world().hideSection(press, Direction.UP);
+        scene.idle(5);
+        scene.world().hideSection(util.select().position(depot), Direction.UP);
+        scene.idle(15);
+        // Hidden blocks are still in the scene's world, and the beam would stop on the Depot
+        scene.world().setBlocks(press.add(util.select().position(depot)), Blocks.AIR.defaultBlockState(), false);
+
+        BlockPos light = Layouts.Lens.LIGHT;
+        scene.world().showSection(util.select().fromTo(Layouts.Lens.PILLAR_FROM, Layouts.Lens.PILLAR_TO), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(light), Direction.DOWN);
+        scene.idle(20);
+
+        Vec3 lens = util.vector().centerOf(light).add(0, -0.2, -0.4);
+        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick()
+                .withItem(LightworksItems.FOCUSING_LENS.asStack());
+        scene.idle(7);
+        focus(scene, util, light, true, Focus.PLAIN, false);
+        scene.overlay().showText(70)
+                .attachKeyFrame()
+                .text("Right-click a Searchlight, Floodlight or Headlight with a Focusing Lens")
+                .placeNearTarget()
+                .pointAt(lens);
+        scene.idle(80);
+
+        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick();
+        scene.idle(7);
+        slideFocus(scene, util, light, Focus.PLAIN, Focus.STEPS - 1);
+        scene.overlay().showText(70)
+                .attachKeyFrame()
+                .text("Its Focus box on the lens sets the beam's width")
+                .placeNearTarget()
+                .pointAt(lens);
+        scene.idle(80);
+        Vec3 spot = util.vector().topOf(Layouts.Lens.TARGET);
+        scene.overlay().showText(50)
+                .text("A narrow beam reaches further")
+                .placeNearTarget()
+                .pointAt(spot);
+        scene.idle(60);
+        slideFocus(scene, util, light, Focus.STEPS - 1, 0);
+        scene.overlay().showText(50)
+                .text("A wide beam lights more")
+                .placeNearTarget()
+                .pointAt(spot);
+        scene.idle(60);
+
+        BlockPos lever = Layouts.Lens.LEVER;
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick();
+        scene.idle(7);
+        focus(scene, util, light, true, 0, true);
+        scene.overlay().showText(60)
+                .attachKeyFrame()
+                .text("Its second row hands the focus to redstone")
+                .placeNearTarget()
+                .pointAt(lens);
+        scene.idle(70);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.effects().indicateRedstone(lever);
+        edit(scene, util, light, DirectionalLightBlockEntity.class, state -> {
+            state.setSignal(15);
+            state.setBrightness(15);
+        });
+        scene.overlay().showText(70)
+                .text("The signal then narrows the beam, and the light stays lit")
+                .placeNearTarget()
+                .pointAt(util.vector().topOf(lever));
+        scene.idle(80);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        edit(scene, util, light, DirectionalLightBlockEntity.class, state -> state.setSignal(0));
+        scene.idle(20);
+
+        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick().whileSneaking()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(7);
+        focus(scene, util, light, false, Focus.PLAIN, false);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .text("Sneak + Wrench takes the lens off")
+                .placeNearTarget()
+                .pointAt(lens);
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    private static void focus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, boolean lens, int step,
+            boolean byRedstone) {
+        edit(scene, util, light, DirectionalLightBlockEntity.class, state -> {
+            state.setLens(lens);
+            state.setFocus(step);
+            state.setFocusByRedstone(byRedstone);
+        });
+    }
+
+    /** Steps the focus from one value to another a step every 2 ticks, as dragging the box's slider does. */
+    private static void slideFocus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, int from, int to) {
+        int step = from < to ? 1 : -1;
+        for (int value = from + step; value != to + step; value += step) {
+            focus(scene, util, light, true, value, false);
+            scene.idle(2);
+        }
     }
 
     private static void house(CreateSceneBuilder scene, BlockPos light, Housing housing) {
