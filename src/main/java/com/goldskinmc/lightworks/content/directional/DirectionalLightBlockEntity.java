@@ -69,7 +69,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
 
     private final LightType type;
-    private final ConeFalloff shape;
+    private ConeFalloff shape;
     private final LightState state = new LightState();
     private final LightPower power;
     private final ServerBeamLight serverLight = new ServerBeamLight();
@@ -110,6 +110,27 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
     public LightType lightType() {
         return type;
+    }
+
+    /** The cone the beam has now: the type's own, or as a fitted lens focuses it. */
+    public ConeFalloff beamShape() {
+        return shape;
+    }
+
+    /**
+     * Fits or takes off a lens and sets its focus box: {@code focus} 0 (widest) to 15 (narrowest), {@code byRedstone}
+     * to let the signal focus the light instead. Server; clients follow through the block entity's data.
+     */
+    public void setLens(boolean fitted, int focus, boolean byRedstone) {
+        state.setLens(fitted);
+        state.setFocus(focus);
+        state.setFocusByRedstone(byRedstone);
+        refreshShape();
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            refreshBrightness();
+            sendData();
+        }
     }
 
     public LightState lightState() {
@@ -336,6 +357,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         }
         long start = Timer.start();
         headAngles = head() == null ? null : aimAngles(0);
+        refreshShape();
         if (level.isClientSide) {
             followMotion();
         } else if (power.tick(level, worldPosition, state, true)) {
@@ -400,8 +422,18 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         refreshBrightness();
     }
 
+    /** Follows the lens's focus: the server's light, sensors and the client beam all use this cone. */
+    private void refreshShape() {
+        ConeFalloff next = state.shape(type);
+        if (next != shape) {
+            shape = next;
+            clientBeam.setShape(next);
+        }
+    }
+
     private void refreshBrightness() {
-        int brightness = LightworksConfig.brightnessFor(state.signal());
+        // A signal that focuses the light does not dim it as well: it shines at full brightness
+        int brightness = state.signalFocuses() ? 15 : LightworksConfig.brightnessFor(state.signal());
         if (brightness != state.redstoneBrightness()) {
             state.setBrightness(brightness);
             setChanged();
@@ -540,6 +572,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         state.read(tag);
+        refreshShape();
         power.read(tag);
         board = tag.contains(BOARD_TILT) ? new PanTilt(tag.getInt(BOARD_PAN), tag.getInt(BOARD_TILT)) : null;
         if (!clientPacket) {

@@ -29,7 +29,7 @@ public final class SensedMovingBeam {
         this.context = context;
         this.type = type;
         this.state = state;
-        this.shape = Objects.requireNonNull(type.beam());
+        this.shape = Objects.requireNonNull(state.shape(type));
         double[] d = Aim.direction(facing.getStepX(), facing.getStepY(), facing.getStepZ(), yaw, elevation);
         this.localDirection = new Vec3(d[0], d[1], d[2]);
     }

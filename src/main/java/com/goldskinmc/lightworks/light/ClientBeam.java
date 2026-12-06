@@ -96,7 +96,7 @@ public final class ClientBeam {
         return layersAverageNanos / 1e6;
     }
 
-    private final ConeFalloff shape;
+    private ConeFalloff shape;
     /** Half the lens's width, in blocks: the square the beam starts as, flush on the glass. */
     private final float lensHalf;
     @Nullable
@@ -379,6 +379,11 @@ public final class ClientBeam {
 
     public float lensHalf() {
         return lensHalf;
+    }
+
+    /** A lens refocused the light: the next trace uses {@code shape}. */
+    public void setShape(ConeFalloff shape) {
+        this.shape = shape;
     }
 
     public ConeFalloff shape() {

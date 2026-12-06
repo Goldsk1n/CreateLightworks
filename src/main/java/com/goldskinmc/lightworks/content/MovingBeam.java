@@ -43,7 +43,7 @@ public final class MovingBeam implements BeamSource {
         this.context = context;
         this.type = type;
         this.state = state;
-        this.beam = new ClientBeam(Objects.requireNonNull(type.beam()), (float) type.lensHalf());
+        this.beam = new ClientBeam(Objects.requireNonNull(state.shape(type)), (float) type.lensHalf());
         this.facing = facing;
         this.yaw = yaw;
         this.elevation = elevation;

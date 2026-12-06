@@ -1,6 +1,10 @@
 package com.goldskinmc.lightworks.content;
 
 import com.goldskinmc.lightworks.beam.Aim;
+import com.goldskinmc.lightworks.beam.ConeFalloff;
+import com.goldskinmc.lightworks.beam.Focus;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.DyeColor;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +24,11 @@ public final class LightState {
     private static final String PATTERN = "Pattern";
     private static final String NIGHT_ONLY = "NightOnly";
     private static final String POWER = "Power";
+    private static final String LENS = "Lens";
+    private static final String FOCUS = "Focus";
+    private static final String FOCUS_BY_REDSTONE = "FocusByRedstone";
+    /** Each light type's cone at every focus step, made once. */
+    private static final Map<LightType, ConeFalloff[]> FOCUSED = new ConcurrentHashMap<>();
     /** A {@link #powerShare()} of all its light. */
     public static final int FULL_POWER = 15;
 
@@ -31,6 +40,9 @@ public final class LightState {
     private int pattern;
     private boolean nightOnly;
     private int powerShare = FULL_POWER;
+    private boolean lens;
+    private int focus = Focus.PLAIN;
+    private boolean focusByRedstone;
 
     /**
      * State read from block-entity data, or defaults when there is none: as carried on a contraption or train, where
@@ -124,6 +136,59 @@ public final class LightState {
         this.nightOnly = nightOnly;
     }
 
+    /** True when a lens is fitted: the beam is focused ({@link #focusStep}). */
+    public boolean lens() {
+        return lens;
+    }
+
+    public void setLens(boolean lens) {
+        this.lens = lens;
+    }
+
+    /** The focus set on the box, 0 (widest) to 15 (narrowest); {@link Focus#PLAIN} leaves the cone as it is. */
+    public int focus() {
+        return focus;
+    }
+
+    public void setFocus(int focus) {
+        this.focus = Math.max(0, Math.min(Focus.STEPS - 1, focus));
+    }
+
+    /** True when the redstone signal sets the focus (then it does not dim the light). */
+    public boolean focusByRedstone() {
+        return focusByRedstone;
+    }
+
+    public void setFocusByRedstone(boolean byRedstone) {
+        this.focusByRedstone = byRedstone;
+    }
+
+    /** True while the redstone signal focuses this light rather than dimming it: a lens fitted, its box set so. */
+    public boolean signalFocuses() {
+        return lens && focusByRedstone;
+    }
+
+    /** The focus step the beam has now: the signal's in redstone mode, the box's otherwise; plain without a lens. */
+    public int focusStep() {
+        return !lens ? Focus.PLAIN : focusByRedstone ? signal : focus;
+    }
+
+    /** {@code type}'s cone as this light's lens focuses it; the type's own cone without a lens. */
+    public ConeFalloff shape(LightType type) {
+        ConeFalloff own = type.beam();
+        int step = focusStep();
+        if (own == null || step == Focus.PLAIN) {
+            return own;
+        }
+        ConeFalloff[] steps = FOCUSED.computeIfAbsent(type, t -> new ConeFalloff[Focus.STEPS]);
+        ConeFalloff focused = steps[step];
+        if (focused == null) {
+            focused = own.focused(Focus.scale(step));
+            steps[step] = focused;
+        }
+        return focused;
+    }
+
     public void write(CompoundTag tag) {
         tag.putInt(SIGNAL, signal);
         tag.putInt(BRIGHTNESS, brightness);
@@ -134,6 +199,9 @@ public final class LightState {
         tag.remove(PATTERN);
         tag.remove(NIGHT_ONLY);
         tag.remove(POWER);
+        tag.remove(LENS);
+        tag.remove(FOCUS);
+        tag.remove(FOCUS_BY_REDSTONE);
         if (colour != null) {
             tag.putString(COLOUR, colour.getSerializedName());
         }
@@ -150,6 +218,15 @@ public final class LightState {
         if (powerShare < FULL_POWER) {
             tag.putByte(POWER, (byte) powerShare);
         }
+        if (lens) {
+            tag.putBoolean(LENS, true);
+        }
+        if (focus != Focus.PLAIN) {
+            tag.putByte(FOCUS, (byte) focus);
+        }
+        if (focusByRedstone) {
+            tag.putBoolean(FOCUS_BY_REDSTONE, true);
+        }
     }
 
     public void read(CompoundTag tag) {
@@ -160,5 +237,8 @@ public final class LightState {
         pattern = tag.getInt(PATTERN);
         nightOnly = tag.getBoolean(NIGHT_ONLY);
         setPowerShare(tag.contains(POWER) ? tag.getByte(POWER) : FULL_POWER);
+        lens = tag.getBoolean(LENS);
+        setFocus(tag.contains(FOCUS) ? tag.getByte(FOCUS) : Focus.PLAIN);
+        focusByRedstone = tag.getBoolean(FOCUS_BY_REDSTONE);
     }
 }
