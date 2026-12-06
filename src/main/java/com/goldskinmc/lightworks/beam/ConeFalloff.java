@@ -62,6 +62,21 @@ public final class ConeFalloff {
         return edgeDegrees;
     }
 
+    /**
+     * This cone through a lens focused to {@code scale} times its angles ({@link Focus}): narrower reaches farther, by
+     * the square root of how much narrower, wider less far, never past {@value Focus#MAX_RANGE} blocks (or past this
+     * cone's own range, if that is longer). Brightness is unchanged.
+     */
+    public ConeFalloff focused(double scale) {
+        if (scale == 1) {
+            return this;
+        }
+        double reach = Math.sqrt(1 / scale);
+        double cap = Math.max(range, Focus.MAX_RANGE);
+        reach = Math.min(reach, cap / range);
+        return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity);
+    }
+
     /** Light on the beam axis at {@code distance} blocks from the origin. */
     /**
      * True when no point within {@code radius} of offset (dx, dy, dz) gets light from the square beam of
