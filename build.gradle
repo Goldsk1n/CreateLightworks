@@ -234,8 +234,15 @@ dependencies {
             }
         }
 
-        // Release jars dropped into ./libs (for example Create Aeronautics) load in dev runs
-        localRuntime fileTree(dir: 'libs', include: '*.jar')
+        // Release jars dropped into ./libs (for example Create Aeronautics) load in dev runs. -Pdev_libs=a,b loads only those
+        // whose file names start with a or b, -Pdev_libs=none none of them; a local script (dev_extras) may narrow devLibs
+        def devLibsWanted = providers.gradleProperty('dev_libs').getOrElse('')
+        project.ext.devLibs = fileTree(dir: 'libs', include: '*.jar')
+        if (devLibsWanted) {
+            def prefixes = devLibsWanted.split(',').collect { it.trim() }
+            project.ext.devLibs.exclude { element -> prefixes.every { !element.name.startsWith(it) } }
+        }
+        localRuntime project.ext.devLibs
     }
 
     if (devPerf && !floorRun) {
