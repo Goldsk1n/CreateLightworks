@@ -132,8 +132,16 @@ public class FocusBoard extends ScrollValueBehaviour {
         playFeedbackSound(this);
     }
 
+    /**
+     * What the box itself shows: the width, or in redstone mode the sign and the signal it follows. Create fits the text
+     * to the box, so "by redstone" came out too small to read.
+     */
     @Override
     public String formatValue() {
+        LightState state = light.lightState();
+        if (state.focusByRedstone()) {
+            return REDSTONE.getString() + state.focusStep();
+        }
         return formatSettings(getValueSettings()).getString();
     }
 

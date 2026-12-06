@@ -144,7 +144,7 @@
   "lightworks.configuration.shaderPacksWithoutBeams": "Shader packs without visible beams",
   "lightworks.focus": "Focus",
   "lightworks.focus.hover": "Focus: %s° wide, full light to %s blocks",
-  "lightworks.focus.hover_redstone": "Focus by redstone: %s° wide, full light to %s blocks, always lit",
+  "lightworks.focus.hover_redstone": "Redstone: %s° wide, full light to %s blocks, always lit",
   "lightworks.focus.redstone": "by redstone",
   "lightworks.goggles.brightness": "%s of 15",
   "lightworks.goggles.brightness.label": "Brightness:",

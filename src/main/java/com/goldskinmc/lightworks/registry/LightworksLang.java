@@ -52,7 +52,7 @@ public final class LightworksLang {
         add("lightworks.focus", "Focus");
         add("lightworks.focus.redstone", "by redstone");
         add("lightworks.focus.hover", "Focus: %s° wide, full light to %s blocks");
-        add("lightworks.focus.hover_redstone", "Focus by redstone: %s° wide, full light to %s blocks, always lit");
+        add("lightworks.focus.hover_redstone", "Redstone: %s° wide, full light to %s blocks, always lit");
         add("lightworks.goggles.moving_beam_only.label", "Moving:");
         add("lightworks.goggles.moving_beam_only", "beam only; LambDynamicLights lights the ground");
         add("lightworks.goggles.no_light_path.label", "Light:");
