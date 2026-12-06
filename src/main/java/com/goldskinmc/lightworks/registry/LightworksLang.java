@@ -55,6 +55,7 @@ public final class LightworksLang {
         add("lightworks.goggles.tilt_signal", "%s, tilts to %s°");
         add("lightworks.goggles.sweep.label", "Sweep:");
         add("lightworks.goggles.sweep", "%s");
+        add("lightworks.radar.linked", "Linked to the radar network: the light follows its selected contact");
         add("lightworks.goggles.pattern.label", "Pattern:");
         add("lightworks.goggles.pattern", "%s");
         add("lightworks.goggles.hint.aim", "Hold R-click on Pan or Tilt to aim");

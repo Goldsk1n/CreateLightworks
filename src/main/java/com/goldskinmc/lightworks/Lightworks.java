@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks;
 
+import com.goldskinmc.lightworks.compat.Radars;
 import com.goldskinmc.lightworks.ponder.PonderSchematics;
 import com.goldskinmc.lightworks.registry.LightworksBlockEntities;
 import com.goldskinmc.lightworks.registry.LightworksComponents;
@@ -58,6 +59,7 @@ public final class Lightworks {
         LightworksTags.register();
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(
                 () -> FlashlightItem.registerCauldronWashing(LightworksItems.FLASHLIGHT.get())));
+        modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(Radars::register));
         LightworksCreativeTab.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, LightPower::registerCapabilities);
         modBus.addListener(GatherDataEvent.class, PonderSchematics::gatherData);

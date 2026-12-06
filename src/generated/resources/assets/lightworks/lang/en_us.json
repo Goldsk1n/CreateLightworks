@@ -257,6 +257,7 @@
   "lightworks.ponder.warning_light.text_2": "Hold right-click on its box to pick a pattern",
   "lightworks.ponder.warning_light.text_3": "The lower row runs the same patterns only at night",
   "lightworks.ponder.warning_light.text_4": "Its light follows the pattern too",
+  "lightworks.radar.linked": "Linked to the radar network: the light follows its selected contact",
   "lightworks.tooltip.needs_power": "Needs FE power in this world",
   "lightworks.warning_light.always": "Always: %s",
   "lightworks.warning_light.night": "Night only: %s",

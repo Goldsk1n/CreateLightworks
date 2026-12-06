@@ -7,6 +7,7 @@ import com.goldskinmc.lightworks.content.TickPhase;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +41,12 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
     private int signal;
     /** Game time of the last tick, so angles read mid-tick are the same whether this ticked first or not. */
     private long tickedAt = Long.MIN_VALUE;
+    /**
+     * The Network Filterer of a Create: Radars network this head was linked to with its Data Link, or null. Plain
+     * position only, so this class never needs Radars; {@code compat/radars} links it.
+     */
+    @Nullable
+    private BlockPos radarNetwork;
 
     public PanTiltHeadBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -160,6 +167,21 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         return getSpeed() != 0 || tilt != targetTilt();
     }
 
+    /** The radar network's Network Filterer this head is linked to, or null. */
+    @Nullable
+    public BlockPos radarNetwork() {
+        return radarNetwork;
+    }
+
+    /** Links the head to the radar network whose Network Filterer is at {@code filterer}; null unlinks (server). */
+    public void linkRadarNetwork(@Nullable BlockPos filterer) {
+        radarNetwork = filterer == null ? null : filterer.immutable();
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            sendData();
+        }
+    }
+
     public int signal() {
         return signal;
     }
@@ -210,6 +232,9 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         tag.putInt("SweepDirection", sweep.direction());
         tag.putFloat("Tilt", tilt);
         tag.putInt("Signal", signal);
+        if (radarNetwork != null) {
+            tag.putLong("RadarNetwork", radarNetwork.asLong());
+        }
     }
 
     @Override
@@ -220,5 +245,6 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         tilt = tag.getFloat("Tilt");
         signal = tag.getInt("Signal");
         prevTilt = tilt;
+        radarNetwork = tag.contains("RadarNetwork") ? BlockPos.of(tag.getLong("RadarNetwork")) : null;
     }
 }

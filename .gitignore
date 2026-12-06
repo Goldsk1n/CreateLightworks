@@ -18,6 +18,7 @@ repo/
 
 # Local test jars (Aeronautics etc.)
 libs/*.jar
+libs/compile/
 
 # Datagen cache
 src/generated/**/.cache

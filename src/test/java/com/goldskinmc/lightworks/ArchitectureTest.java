@@ -89,6 +89,24 @@ class ArchitectureTest {
                 .check(mod);
     }
 
+    /**
+     * Create: Radars is optional and source-available: only compat/radars may touch it, and only the parts of its public
+     * api package a light needs, what a radar network sees and its Data Link. A light follows a contact; nothing of ours
+     * drives Radars' other endpoints.
+     */
+    @Test
+    void usesRadarsOnlyThroughItsContactAndLinkApiInItsCompatPackage() {
+        noClasses().that().resideOutsideOfPackage("com.goldskinmc.lightworks.compat.radars..")
+                .should().dependOnClassesThat().resideInAPackage("com.happysg.radar..")
+                .because("Create: Radars is optional")
+                .check(mod);
+        noClasses().should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("com.happysg.radar..")
+                        .and(JavaClass.Predicates.resideOutsideOfPackages("com.happysg.radar.api.tracking..",
+                                "com.happysg.radar.api.network..", "com.happysg.radar.api.datalink..")))
+                .because("a light needs only the contacts a radar network sees and its Data Link")
+                .check(mod);
+    }
+
     @Test
     void reachesModSpecificCompatOnlyFromCompat() {
         // Code outside compat/ goes through a guard in compat/ that checks the other mod is loaded

@@ -191,6 +191,9 @@ dependencies {
     // Copycats+ (optional): compiled against for compat/copycats only (its public foundation package; ArchitectureTest),
     // whose copycats take our lit square and dye colour; the jar loads in dev runs with -Pdev_copycats=true
     compileOnly("maven.modrinth:copycats:${copycats_version}") { transitive = false }
+    // Create: Radars (optional): compiled against for compat/radars only (its public api package; ArchitectureTest), so a
+    // Pan-Tilt Head linked to a radar network with its Data Link turns its light to the contact the network has selected
+    compileOnly("maven.modrinth:create-radars:${radars_version}") { transitive = false }
 
     // Sable Companion: bundled with an open range; returns safe defaults when Sable is absent
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}") {
