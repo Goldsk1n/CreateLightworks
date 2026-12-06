@@ -36,9 +36,13 @@ public final class LightworksCreativeTab {
     private LightworksCreativeTab() {
     }
 
-    /** Beam lights, their mount, the vehicle lamps, then carried lamps (fitted headgear follows: {@link #fittedHeadgear}). */
+    /**
+     * Beam lights, their mount, the lens and its half, the vehicle lamps, then carried lamps (fitted headgear follows:
+     * {@link #fittedHeadgear}).
+     */
     public static List<ItemLike> contents() {
         return List.of(LightworksBlocks.SEARCHLIGHT, LightworksBlocks.FLOODLIGHT, LightworksBlocks.PAN_TILT_HEAD,
+                LightworksItems.FOCUSING_LENS, LightworksItems.POLISHED_LENS,
                 LightworksBlocks.ROTATING_BEACON, LightworksBlocks.WARNING_LIGHT, LightworksBlocks.HEADLIGHT,
                 LightworksBlocks.TAIL_LIGHT, LightworksBlocks.EDGE_LIGHT, LightworksItems.FLASHLIGHT,
                 LightworksBlocks.BEAM_SENSOR);

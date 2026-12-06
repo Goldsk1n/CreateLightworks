@@ -87,8 +87,9 @@ public class AimBoard extends ScrollValueBehaviour {
     /** A dye click on a box goes to the light, which takes dye anywhere on the block. */
     @Override
     public boolean bypassesInput(ItemStack mainhandItem) {
-        // Dyes and casings act on the light itself, not on its box
-        return mainhandItem.getItem() instanceof DyeItem || Housing.of(mainhandItem) != null;
+        // Dyes, casings and lenses act on the light itself, not on its box
+        return mainhandItem.getItem() instanceof DyeItem || Housing.of(mainhandItem) != null
+                || LensFitting.isLens(mainhandItem);
     }
 
     /** The light saves its aim; this behaviour keeps nothing of its own. */

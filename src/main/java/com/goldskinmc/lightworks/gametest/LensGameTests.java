@@ -12,6 +12,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import com.goldskinmc.lightworks.registry.LightworksItems;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -93,5 +100,52 @@ public final class LensGameTests {
                             "copy's beam core is " + core + " degrees");
                 })
                 .thenSucceed();
+    }
+
+    /** Right-clicked with a Focusing Lens, a light takes it (one used up) at its own cone; a second lens is refused. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void lensIsFittedByHand(GameTestHelper helper) {
+        DirectionalLightBlockEntity light = searchlight(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LightworksItems.FOCUSING_LENS.get(), 2));
+        helper.startSequence()
+                .thenExecute(() -> helper.useBlock(LIGHT, player))
+                .thenExecuteAfter(1, () -> {
+                    helper.assertTrue(light.lightState().lens(), "the light took no lens");
+                    helper.assertTrue(light.lightState().focus() == Focus.PLAIN, "a new lens is not at the light's own cone");
+                    helper.assertTrue(player.getMainHandItem().getCount() == 1, "fitting used "
+                            + (2 - player.getMainHandItem().getCount()) + " lenses");
+                    assertCore(helper, light, SEARCHLIGHT_CORE);
+                })
+                .thenExecute(() -> helper.useBlock(LIGHT, player))
+                .thenExecuteAfter(1, () -> helper.assertTrue(player.getMainHandItem().getCount() == 1,
+                        "a light with a lens took another"))
+                .thenSucceed();
+    }
+
+    /** A light broken with a lens fitted drops the lens. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void brokenLightDropsItsLens(GameTestHelper helper) {
+        DirectionalLightBlockEntity light = searchlight(helper);
+        helper.startSequence()
+                .thenExecute(() -> light.setLens(true, 12, false))
+                .thenExecuteAfter(1, () -> helper.destroyBlock(LIGHT))
+                .thenExecuteAfter(2, () -> {
+                    AABB around = new AABB(helper.absolutePos(LIGHT)).inflate(2);
+                    boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, around).stream()
+                            .anyMatch(e -> e.getItem().is(LightworksItems.FOCUSING_LENS.get()));
+                    helper.assertTrue(dropped, "the lens was not dropped");
+                })
+                .thenSucceed();
+    }
+
+    /** Sand Paper's Polished Lens recipe loads on every Create in range: one of its two files, by Create's version. */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    public static void polishedLensRecipeLoads(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        boolean newer = recipes.byKey(Lightworks.id("polishing/polished_lens")).isPresent();
+        boolean older = recipes.byKey(Lightworks.id("polishing/polished_lens_before_create_6_0_3")).isPresent();
+        helper.assertTrue(newer != older, "polishing recipes loaded: newer " + newer + ", older " + older);
+        helper.succeed();
     }
 }

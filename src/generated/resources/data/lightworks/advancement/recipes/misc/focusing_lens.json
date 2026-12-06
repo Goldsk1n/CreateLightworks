@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_polished_lens": {
+      "conditions": {
+        "items": [
+          {
+            "items": "lightworks:polished_lens"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "lightworks:focusing_lens"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_polished_lens"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "lightworks:focusing_lens"
+    ]
+  }
+}

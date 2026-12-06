@@ -123,10 +123,14 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
         return InteractionResult.PASS;
     }
 
-    /** A casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */
+    /** A Focusing Lens is fitted ({@link LensFitting}); a casing gives it a housing ({@link Housing}); dyes tint the lens and beam. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hitResult) {
+        ItemInteractionResult lensed = LensFitting.apply(stack, level, pos, player);
+        if (lensed != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return lensed;
+        }
         ItemInteractionResult housed = Housing.apply(stack, state, level, pos);
         if (housed != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
             return housed;
@@ -134,10 +138,16 @@ public class DirectionalLightBlock extends DirectionalBlock implements IBE<Direc
         return onBlockEntityUseItemOn(level, pos, light -> Dyeing.use(stack, level, pos, player, light, light.lightState()));
     }
 
-    /** Sneak + Wrench takes a housing off first ({@link Housing#remove}); on a plain light it picks the light up. */
+    /**
+     * Sneak + Wrench takes a lens off first ({@link LensFitting#remove}), then a housing ({@link Housing#remove}); on a
+     * plain light it picks the light up.
+     */
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return Housing.remove(state, context) ? InteractionResult.SUCCESS : IWrenchable.super.onSneakWrenched(state, context);
+        if (LensFitting.remove(context) || Housing.remove(state, context)) {
+            return InteractionResult.SUCCESS;
+        }
+        return IWrenchable.super.onSneakWrenched(state, context);
     }
 
 

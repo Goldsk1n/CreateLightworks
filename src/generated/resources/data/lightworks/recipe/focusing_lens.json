@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "lightworks:polished_lens"
+    },
+    "N": {
+      "tag": "c:nuggets/brass"
+    }
+  },
+  "pattern": [
+    " N ",
+    "NLN",
+    " N "
+  ],
+  "result": {
+    "count": 1,
+    "id": "lightworks:focusing_lens"
+  }
+}

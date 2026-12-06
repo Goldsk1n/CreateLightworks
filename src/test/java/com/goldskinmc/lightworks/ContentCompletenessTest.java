@@ -51,7 +51,10 @@ class ContentCompletenessTest {
         List<String> missing = new ArrayList<>();
         for (String item : items) {
             requireKey(lang, "item.lightworks." + item + ".tooltip.summary", missing);
-            requireFile(DATA.resolve("recipe/" + item + ".json"), missing);
+            // Generated, or written by hand for Create's processing recipes (data/lightworks/recipe/<kind>/<item>.json)
+            if (!Files.exists(DATA.resolve("recipe/" + item + ".json")) && !handWrittenRecipe(item)) {
+                missing.add("recipe for " + item);
+            }
             requireFile(Path.of("src/main/resources/assets/lightworks/models/item/" + item + ".json"), missing);
         }
         assertTrue(missing.isEmpty(), "missing: " + missing);
@@ -154,6 +157,16 @@ class ContentCompletenessTest {
     private static void requireFile(Path file, List<String> missing) {
         if (!Files.isRegularFile(file)) {
             missing.add(file.toString());
+        }
+    }
+
+    private static boolean handWrittenRecipe(String item) throws IOException {
+        Path recipes = Path.of("src/main/resources/data/lightworks/recipe");
+        if (!Files.isDirectory(recipes)) {
+            return false;
+        }
+        try (var files = Files.walk(recipes)) {
+            return files.anyMatch(f -> f.getFileName().toString().equals(item + ".json"));
         }
     }
 }

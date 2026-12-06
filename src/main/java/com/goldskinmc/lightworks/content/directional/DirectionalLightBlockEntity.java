@@ -112,6 +112,15 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         return type;
     }
 
+    /** Broken (not moved onto a contraption, whose assembly takes the block entity away first): a fitted lens drops. */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level != null) {
+            LensFitting.drop(level, worldPosition, this);
+        }
+    }
+
     /** The cone the beam has now: the type's own, or as a fitted lens focuses it. */
     public ConeFalloff beamShape() {
         return shape;

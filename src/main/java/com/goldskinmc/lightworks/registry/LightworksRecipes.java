@@ -29,6 +29,7 @@ public final class LightworksRecipes {
     private static final TagKey<Item> GLASS = Tags.Items.GLASS_BLOCKS_COLORLESS;
     private static final TagKey<Item> BRASS_PLATES = common("plates/brass");
     private static final TagKey<Item> IRON_PLATES = common("plates/iron");
+    private static final TagKey<Item> BRASS_NUGGETS = common("nuggets/brass");
 
     private LightworksRecipes() {
     }
@@ -63,6 +64,13 @@ public final class LightworksRecipes {
         SpecialRecipeBuilder.special(HeadlampRemovingRecipe::new).save(out, Lightworks.id("headlamp_removing"));
         // Washing it clean with a fan through water: data/lightworks/recipe/washing/, written by hand in two files, one
         // per Create recipe format (CreateVersionCondition); Create's recipe builder differs between 6.0.0 and 6.0.10 too
+        // The Polished Lens comes from Sand Paper on a Glass Pane: data/lightworks/recipe/polishing/, by hand in two files,
+        // one per Create recipe format, as washing is. A ring of brass round it makes it a Focusing Lens
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, LightworksItems.FOCUSING_LENS, 1)
+                .pattern(" N ").pattern("NLN").pattern(" N ")
+                .define('N', BRASS_NUGGETS).define('L', LightworksItems.POLISHED_LENS)
+                .unlockedBy("has_polished_lens", InventoryChangeTrigger.TriggerInstance.hasItems(LightworksItems.POLISHED_LENS.get()))
+                .save(out);
         shaped(LightworksBlocks.HEADLIGHT, 2, " G ", "ITI", " B ")
                 .define('G', GLASS).define('I', IRON_PLATES).define('T', AllItems.ELECTRON_TUBE)
                 .define('B', BRASS_PLATES)

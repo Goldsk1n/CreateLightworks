@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "lightworks:create_version",
+        "at_least": "6.0.3"
+      }
+    }
+  ],
+  "type": "create:sandpaper_polishing",
+  "ingredients": [
+    {
+      "tag": "c:glass_panes/colorless"
+    }
+  ],
+  "results": [
+    {
+      "item": "lightworks:polished_lens"
+    }
+  ]
+}
