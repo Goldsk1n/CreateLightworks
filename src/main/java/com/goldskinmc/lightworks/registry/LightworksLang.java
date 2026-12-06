@@ -41,6 +41,8 @@ public final class LightworksLang {
         add("lightworks.goggles.power_vehicle", "none needed on a vehicle");
         add("lightworks.aim.pan", "Pan");
         add("lightworks.aim.tilt", "Tilt");
+        add("lightworks.focus", "Focus");
+        add("lightworks.focus.redstone", "by redstone");
         add("lightworks.goggles.moving_beam_only.label", "Moving:");
         add("lightworks.goggles.moving_beam_only", "beam only; LambDynamicLights lights the ground");
         add("lightworks.goggles.no_light_path.label", "Light:");

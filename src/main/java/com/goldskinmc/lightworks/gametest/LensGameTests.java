@@ -19,6 +19,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import com.goldskinmc.lightworks.registry.LightworksItems;
+import com.goldskinmc.lightworks.content.directional.FocusBoard;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour.ValueSettings;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -147,5 +150,43 @@ public final class LensGameTests {
         boolean older = recipes.byKey(Lightworks.id("polishing/polished_lens_before_create_6_0_3")).isPresent();
         helper.assertTrue(newer != older, "polishing recipes loaded: newer " + newer + ", older " + older);
         helper.succeed();
+    }
+
+    /**
+     * The Focus box shows only with a lens, sits on the lens (a click on the lens's face finds it, one on the light's side
+     * does not), sets the focus, and its second row hands the focus to redstone.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void focusBoxSitsOnTheLensAndSetsFocus(GameTestHelper helper) {
+        DirectionalLightBlockEntity light = searchlight(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    FocusBoard board = light.getBehaviour(FocusBoard.TYPE);
+                    helper.assertTrue(board != null && !board.isActive(), "the Focus box shows without a lens");
+                    light.setLens(true, Focus.PLAIN, false);
+                })
+                .thenExecuteAfter(1, () -> {
+                    FocusBoard board = light.getBehaviour(FocusBoard.TYPE);
+                    helper.assertTrue(board.isActive(), "the Focus box does not show with a lens");
+                    Vec3 centre = Vec3.atCenterOf(helper.absolutePos(LIGHT));
+                    Vec3 axis = light.beamDirection();
+                    Vec3 onLens = centre.add(axis.scale(light.lightType().lensDistance() + 0.5 / 16));
+                    helper.assertTrue(board.testHit(onLens), "a click on the lens misses its box");
+                    // Placed directly on the floor it points straight up: its base, below the lens, is not the box
+                    Vec3 base = centre.add(0, -0.45, 0);
+                    helper.assertTrue(!board.testHit(base), "a click on the light's base finds the Focus box");
+                    board.setValueSettings(player, new ValueSettings(0, 15), false);
+                })
+                .thenExecuteAfter(1, () -> {
+                    assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST);
+                    light.getBehaviour(FocusBoard.TYPE).setValueSettings(player, new ValueSettings(1, 3), false);
+                })
+                .thenExecuteAfter(1, () -> {
+                    helper.assertTrue(light.lightState().focusByRedstone(), "the redstone row did not hand focus to redstone");
+                    // No signal: the widest focus
+                    assertCore(helper, light, SEARCHLIGHT_CORE * Focus.WIDEST);
+                })
+                .thenSucceed();
     }
 }

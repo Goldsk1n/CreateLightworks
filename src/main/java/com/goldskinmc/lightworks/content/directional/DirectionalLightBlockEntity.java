@@ -104,6 +104,8 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        // First, so a click on the lens finds its box before a side box
+        behaviours.add(new FocusBoard(this));
         behaviours.add(new AimBoard(this, true));
         behaviours.add(new AimBoard(this, false));
     }
