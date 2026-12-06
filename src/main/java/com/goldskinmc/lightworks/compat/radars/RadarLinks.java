@@ -4,7 +4,13 @@ import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadBlockEntity;
 import com.happysg.radar.api.datalink.RadarDataLinkContext;
 import com.happysg.radar.api.datalink.RadarDataLinkInteraction;
 import com.happysg.radar.api.datalink.RadarDataLinkInteractionRegistry;
+import com.happysg.radar.api.network.RadarNetworkApi;
+import com.happysg.radar.api.tracking.RadarContact;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Create: Radars' Data Link on a Pan-Tilt Head: with a radar network's Network Filterer selected on the Data Link (as
@@ -17,6 +23,11 @@ public final class RadarLinks {
 
     public static void register() {
         RadarDataLinkInteractionRegistry.register(RadarLinks::interact);
+    }
+
+    /** The position of the contact the network round {@code filterer} has selected, or null. */
+    public static @Nullable Vec3 selectedContact(ServerLevel level, BlockPos filterer) {
+        return RadarNetworkApi.getSelectedContact(level, filterer).map(RadarContact::getPosition).orElse(null);
     }
 
     private static RadarDataLinkInteraction.Result interact(RadarDataLinkContext context) {

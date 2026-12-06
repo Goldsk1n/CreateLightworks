@@ -1,9 +1,12 @@
 package com.goldskinmc.lightworks.content.pantilt;
 
+import com.goldskinmc.lightworks.beam.Follow;
 import com.goldskinmc.lightworks.beam.Sweep;
+import com.goldskinmc.lightworks.compat.Radars;
 import com.goldskinmc.lightworks.content.LightGoggles;
 import com.goldskinmc.lightworks.content.SpinAngle;
 import com.goldskinmc.lightworks.content.TickPhase;
+import com.goldskinmc.lightworks.host.SableHost;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import java.util.List;
@@ -14,9 +17,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A kinetic mount that turns the directional light on top of it. Shaft rotation pans the light around
@@ -28,10 +33,17 @@ import net.minecraft.world.level.block.state.BlockState;
  * nothing ever turns it back. Both sides
  * integrate the angles every tick, so client and server agree without packets except when the speed, the signal,
  * the box or the Pan box changes.
+ * <p>
+ * Linked to a Create: Radars network ({@link #linkRadarNetwork}), the head follows the contact the network has
+ * selected: it pans and tilts toward it, on both axes no faster than the shaft would pan it, so it needs rotation and
+ * turns faster the faster the shaft turns; the sweep and the redstone tilt wait meanwhile. The server finds the
+ * angles each tick and sends them when they change by {@value #FOLLOW_RESEND} degrees or the contact comes or goes.
  */
 public class PanTiltHeadBlockEntity extends KineticBlockEntity {
     public static final float TILT_PER_SIGNAL = 6f;
     public static final float TILT_PER_TICK = 3f;
+    /** Degrees the followed angles move before the server sends them again. */
+    public static final float FOLLOW_RESEND = 1f;
 
     private final SpinAngle pan = new SpinAngle();
     private final Sweep sweep = new Sweep();
@@ -47,6 +59,12 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
      */
     @Nullable
     private BlockPos radarNetwork;
+    /** True while the head follows a contact, toward {@link #followYaw} and {@link #followTilt}. */
+    private boolean following;
+    private float followYaw;
+    private float followTilt;
+    private float sentYaw;
+    private float sentTilt;
 
     public PanTiltHeadBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -54,6 +72,16 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
 
     public Direction facing() {
         return getBlockState().getValue(PanTiltHeadBlock.FACING);
+    }
+
+    /** Degrees the head may turn a tick on each axis while following: what the shaft would pan it. */
+    private float followRate() {
+        return Math.abs(getSpeed()) * SpinAngle.DEGREES_PER_RPM_TICK;
+    }
+
+    /** Degrees the pan moves this tick toward the followed contact, or with the shaft and sweep otherwise. */
+    private float nextPanStep() {
+        return following ? (float) Follow.panStep(pan.get(), followYaw, followRate()) : sweep.peek(panStep(), arc());
     }
 
     /** Degrees the pan moves this tick; signed so the head turns the same way as the shaft driving it. */
@@ -109,11 +137,15 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
     }
 
     private float targetTilt() {
-        return signal * TILT_PER_SIGNAL;
+        return following ? followTilt : signal * TILT_PER_SIGNAL;
     }
 
-    private static float slew(float from, float to) {
-        return from + Mth.clamp(to - from, -TILT_PER_TICK, TILT_PER_TICK);
+    private float tiltRate() {
+        return following ? followRate() : TILT_PER_TICK;
+    }
+
+    private float slew(float from, float to) {
+        return from + Mth.clamp(to - from, -tiltRate(), tiltRate());
     }
 
     @Override
@@ -134,8 +166,12 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
+        if (level instanceof ServerLevel server) {
+            follow(server);
+        }
         if (level != null) {
-            pan.tick(sweep.step(panStep(), arc()), level.getGameTime());
+            float step = following ? (float) Follow.panStep(pan.get(), followYaw, followRate()) : sweep.step(panStep(), arc());
+            pan.tick(step, level.getGameTime());
         }
         prevTilt = tilt;
         tilt = slew(tilt, targetTilt());
@@ -151,7 +187,7 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
 
     /** Pan angle (yaw in the mount frame) {@code partialTick} into the current tick. */
     public float yaw(float partialTick) {
-        return pan.at(partialTick, sweep.peek(panStep(), arc()), level);
+        return pan.at(partialTick, nextPanStep(), level);
     }
 
     /** Tilt (elevation above the mount) {@code partialTick} into the current tick. */
@@ -164,7 +200,47 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
 
     /** True while the light on top moves: the shaft turns or the tilt is still slewing. */
     public boolean turning() {
-        return getSpeed() != 0 || tilt != targetTilt();
+        return getSpeed() != 0 || (tilt != targetTilt() && tiltRate() > 0);
+    }
+
+    /**
+     * Server: finds the angles toward the contact the linked radar network has selected, from the light's block, and
+     * sends them to clients when they moved or the contact came or went.
+     */
+    private void follow(ServerLevel server) {
+        float[] angles = radarNetwork == null ? null : followAngles(server, radarNetwork);
+        boolean was = following;
+        following = angles != null;
+        if (following) {
+            followYaw = angles[0];
+            followTilt = angles[1];
+        }
+        if (following != was || following && (Math.abs(Follow.wrap(followYaw - sentYaw)) > FOLLOW_RESEND
+                || Math.abs(followTilt - sentTilt) > FOLLOW_RESEND)) {
+            sentYaw = followYaw;
+            sentTilt = followTilt;
+            sendData();
+        }
+    }
+
+    /** {yaw, tilt} toward the selected contact, or null: none, or out of reach of a head on a vehicle. */
+    private float @Nullable [] followAngles(ServerLevel server, BlockPos filterer) {
+        Vec3 contact = Radars.selectedContact(server, filterer);
+        if (contact == null) {
+            return null;
+        }
+        if (SableHost.onVehicle(server, worldPosition)) {
+            // This head's coordinates are the vehicle's: bring the contact into them
+            contact = SableHost.intoVehicle(server, worldPosition, contact);
+            if (contact == null) {
+                return null;
+            }
+        }
+        Direction facing = facing();
+        Vec3 from = Vec3.atCenterOf(worldPosition.relative(facing));
+        double[] angles = Follow.angles(facing.getStepX(), facing.getStepY(), facing.getStepZ(),
+                contact.x - from.x, contact.y - from.y, contact.z - from.z);
+        return angles == null ? null : new float[] {(float) angles[0], (float) angles[1]};
     }
 
     /** The radar network's Network Filterer this head is linked to, or null. */
@@ -235,6 +311,10 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         if (radarNetwork != null) {
             tag.putLong("RadarNetwork", radarNetwork.asLong());
         }
+        if (following) {
+            tag.putFloat("FollowYaw", followYaw);
+            tag.putFloat("FollowTilt", followTilt);
+        }
     }
 
     @Override
@@ -246,5 +326,8 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         signal = tag.getInt("Signal");
         prevTilt = tilt;
         radarNetwork = tag.contains("RadarNetwork") ? BlockPos.of(tag.getLong("RadarNetwork")) : null;
+        following = tag.contains("FollowYaw");
+        followYaw = tag.getFloat("FollowYaw");
+        followTilt = tag.getFloat("FollowTilt");
     }
 }
