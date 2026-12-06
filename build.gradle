@@ -94,7 +94,7 @@ def devCopycats = providers.gradleProperty('dev_copycats').map { it.toBoolean() 
 // -Pdev_conflicts=contraption-lights,create-train-lights,create-dynamic-lights adds other lighting mods
 // (with what they require) to `latest` runs to check them side by side; entityculling adds Entity Culling, which skips
 // drawing block entities it thinks are hidden; createaddition adds Create Crafts & Additions, FE for lightsNeedPower; curios adds Curios,
-// whose head slot takes Create's goggles; immediatelyfast
+// whose head slot takes Create's goggles; radars adds Create: Radars and what it needs; immediatelyfast
 // and sodium-extra (with -Pdev_perf) add two more that big Create packs ship, which change how things are drawn. create-dynamic-lights needs -Pdev_perf
 // and -Pdev_ldl=false: LambDynamicLights refuses to load next to Sodium Dynamic Lights, which it requires.
 def devConflicts = providers.gradleProperty('dev_conflicts').map { it.split(',')*.trim() as Set }.getOrElse([] as Set)
@@ -278,6 +278,11 @@ dependencies {
                 'electroenergetics'    : ["maven.modrinth:create-electro-energetics:${electroenergetics_version}"],
                 // Curios: goggles in its head slot, with or without a helmet (a fitted headlamp lights from there too)
                 'curios'               : ["top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}"],
+                // Create: Radars with what it requires on 1.21.1 (Create Big Cannons, Ritchie's Projectile Library): a radar
+                // network whose selected contact a linked Pan-Tilt Head follows
+                'radars'               : ["maven.modrinth:create-radars:${radars_version}",
+                                          "maven.modrinth:create-big-cannons:${big_cannons_version}",
+                                          "maven.modrinth:rpl:${rpl_version}"],
                 // Bridges that make light-giving blocks on contraptions and Sable vehicles glow dynamically
                 'sable-dynamic-lights' : ["maven.modrinth:sable-dynamic-lights:${sable_dynamic_lights_version}"],
                 'create-sable-dynamic-lights': ["maven.modrinth:create-sable-dynamic-lights:${create_sable_dynamic_lights_version}",

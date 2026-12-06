@@ -64,6 +64,9 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
     private float followYaw;
     private float followTilt;
     private float sentYaw;
+    /** Game tests only: a point to follow in place of the radar's selected contact. Not saved. */
+    @Nullable
+    private Vec3 testContact;
     private float sentTilt;
 
     public PanTiltHeadBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -198,6 +201,11 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         return Mth.lerp(partialTick, prevTilt, tilt);
     }
 
+    /** True while the head follows a radar network's selected contact. */
+    public boolean following() {
+        return following;
+    }
+
     /** True while the light on top moves: the shaft turns or the tilt is still slewing. */
     public boolean turning() {
         return getSpeed() != 0 || (tilt != targetTilt() && tiltRate() > 0);
@@ -223,9 +231,14 @@ public class PanTiltHeadBlockEntity extends KineticBlockEntity {
         }
     }
 
+    /** Game tests only: a linked head follows {@code point} instead of the radar's selected contact; null clears it. */
+    public void setTestContact(@Nullable Vec3 point) {
+        testContact = point;
+    }
+
     /** {yaw, tilt} toward the selected contact, or null: none, or out of reach of a head on a vehicle. */
     private float @Nullable [] followAngles(ServerLevel server, BlockPos filterer) {
-        Vec3 contact = Radars.selectedContact(server, filterer);
+        Vec3 contact = testContact != null ? testContact : Radars.selectedContact(server, filterer);
         if (contact == null) {
             return null;
         }
