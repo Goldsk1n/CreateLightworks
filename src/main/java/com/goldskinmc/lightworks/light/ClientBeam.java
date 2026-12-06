@@ -91,6 +91,11 @@ public final class ClientBeam {
     private static boolean layersSampled;
     private static double layersAverageNanos;
 
+    /** The moving lights' average time to find their lit faces, in milliseconds (for measurements). */
+    public static double layersAverageMillis() {
+        return layersAverageNanos / 1e6;
+    }
+
     private final ConeFalloff shape;
     /** Half the lens's width, in blocks: the square the beam starts as, flush on the glass. */
     private final float lensHalf;

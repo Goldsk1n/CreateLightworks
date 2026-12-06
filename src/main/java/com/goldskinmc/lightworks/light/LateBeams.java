@@ -139,6 +139,11 @@ public final class LateBeams {
         } catch (IOException e) {
             Lightworks.LOGGER.warn("Lightworks: could not load the hand depth shader; beams may cover the hand under shader packs", e);
         }
+        try {
+            ProjectedTint.registerShaders(event);
+        } catch (IOException e) {
+            Lightworks.LOGGER.warn("Lightworks: could not load the paint shader; lit squares cover plants' gaps", e);
+        }
     }
 
     /** Called right after the level is drawn (the shader pack's final pass included), before the hand and the GUI. */

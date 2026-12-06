@@ -25,7 +25,13 @@ public final class BlockChanges {
             return;
         }
         try {
+            // A model may follow its neighbours (connected textures, Copycats+ leaving out hidden faces)
+            ModelFaces.forget(pos);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                ModelFaces.forget(pos.relative(side));
+            }
             if (before.isSolidRender(level, pos) != after.isSolidRender(level, pos)
+                    || before.getRenderShape() != after.getRenderShape()
                     || before.getVisualShape(level, pos, CollisionContext.empty()) != after.getVisualShape(level, pos, CollisionContext.empty())) {
                 RECENT[(int) (count++ % KEPT)] = pos.asLong();
             }

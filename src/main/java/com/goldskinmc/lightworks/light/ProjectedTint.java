@@ -84,7 +84,9 @@ import org.joml.Matrix4f;
  * the same faces brightened in proportion to what they show, after the colours.
  * <p>
  * The lit faces are found in world space when the light changes (a moving light: when its spot has
- * moved), only on faces that see the light, so a tint never shows through a wall. Client thread only.
+ * moved), only on faces that see the light, so a tint never shows through a wall. They are the faces blocks are drawn
+ * with ({@link ModelFaces}), and the paint's own shader ({@code shaders/core/paint}) leaves out what their textures leave
+ * out: a flower is lit on its petals, glass on its frame. Client thread only.
  */
 @EventBusSubscriber(modid = Lightworks.MOD_ID, value = Dist.CLIENT)
 public final class ProjectedTint {
@@ -107,8 +109,8 @@ public final class ProjectedTint {
     private static final int NOT_SHARED = -1;
     private static final List<PaintFace> FULL_BLOCK_FACES = java.util.Arrays.stream(Direction.values())
             .map(side -> PaintFace.ofBox(new AABB(0, 0, 0, 1, 1, 1), side)).toList();
-    /** Boxes painted per block: a stair has up to three. */
-    private static final int MAX_PARTS = 4;
+    /** Faces painted per block and side: a stair has up to three boxes, a plant up to four crossed faces. */
+    private static final int MAX_PARTS = 16;
     /** What a beam's light keeps on a face it only grazes. */
     private static final double SLANT_FLOOR = 0.55;
     /**
@@ -174,12 +176,34 @@ public final class ProjectedTint {
     /** Still tints holding buffers on the graphics card, released once they no longer draw. */
     private static final Set<ProjectedTint> STILL = new HashSet<>();
 
+    /**
+     * The layers' shader ({@code shaders/core/paint}): the colour as given, left out where the block's texture is clear.
+     * Until it loads, or if it fails to, vanilla's textured one, which multiplies by the texture instead.
+     */
+    @Nullable
+    private static ShaderInstance paintShader;
+    /**
+     * Blocks painted as their models draw them ({@link ModelFaces}); off ({@code -Dlightworks.paintBoxesOnly=true}), by
+     * their outline boxes for a list of blocks, as before Dec 6, for comparisons.
+     */
+    public static volatile boolean modelFaces = !Boolean.getBoolean("lightworks.paintBoxesOnly");
+
+    static void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) throws java.io.IOException {
+        event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Lightworks.MOD_ID, "paint"),
+                DefaultVertexFormat.POSITION_TEX_COLOR), shader -> paintShader = shader);
+    }
+
     /** A layer on the faces, blended as {@code source} and {@code destination} say; {@code cull} for kept buffers. */
     private static RenderType layer(String name, GlStateManager.SourceFactor source, GlStateManager.DestFactor destination,
             boolean cull) {
-        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
+        return RenderType.create(name, DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
                 RenderType.CompositeState.builder()
-                        .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+                        .setShaderState(new RenderStateShard.ShaderStateShard(
+                                () -> paintShader != null ? paintShader : net.minecraft.client.renderer.GameRenderer.getPositionTexColorShader()))
+                        // Without mipmaps, as plants are drawn: blurred, the cut-out spread past their edges
+                        .setTextureState(new RenderStateShard.TextureStateShard(
+                                net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS, false, false))
                         .setTransparencyState(new RenderStateShard.TransparencyStateShard(name + "_blend", () -> {
                             RenderSystem.enableBlend();
                             RenderSystem.blendFunc(source, destination);
@@ -202,12 +226,16 @@ public final class ProjectedTint {
     private static final Long2BooleanOpenHashMap[] SEEN_BY_BEAM = new Long2BooleanOpenHashMap[Direction.values().length];
     /** The same per face, for faces in cells along a shadow's edge, asked of each face on its own. */
     private static final Long2BooleanOpenHashMap[] SEEN_FACE = new Long2BooleanOpenHashMap[Direction.values().length];
+    /** The same for blocks of thin faces lit both ways ({@link #seesThin}), per block. */
+    private static final Long2BooleanOpenHashMap SEEN_THIN = new Long2BooleanOpenHashMap();
 
     /** Which faces are in the mix, per part and side: block position to place in the two arrays below. */
     private static final Long2IntOpenHashMap[] MIXED_FACES = new Long2IntOpenHashMap[MAX_PARTS * Direction.values().length];
     /** Per mixed face: its corners' x, y, z and sums of red, green, blue and strength. */
     private static float[] mixedPlaces = new float[0];
     private static float[] mixedLight = new float[0];
+    /** Per mixed face: its corners' places on the block atlas, as {@link #uvs}. */
+    private static float[] mixedUvs = new float[0];
     private static byte[] mixedSides = new byte[0];
     /**
      * The mix as last drawn from still lights in the world only, kept on the graphics card with its corners from
@@ -243,6 +271,11 @@ public final class ProjectedTint {
      * 2048, and the faces lie exactly on the blocks, so they are kept small and the camera taken off in double.
      */
     private float[] corners = new float[0];
+    /**
+     * Each corner's place on the block atlas, u and v, at half its index in {@link #corners}: the paint is left out where
+     * the texture is clear. Below 0 for faces painted whole.
+     */
+    private float[] uvs = new float[0];
     /** A block of the Sable vehicle these faces lie on, in its plot; null for faces in the world. */
     @Nullable
     private BlockPos vehicle;
@@ -351,6 +384,7 @@ public final class ProjectedTint {
         for (Long2BooleanOpenHashMap seen : SEEN_FACE) {
             seen.clear();
         }
+        SEEN_THIN.clear();
     }
 
     /** 1 well inside the limit, down to 0 at it. */
@@ -495,8 +529,7 @@ public final class ProjectedTint {
 
     private static boolean hasLitFace(Level level, BlockPos pos, BlockPos.MutableBlockPos neighbour, Source source) {
         for (PaintFace face : faces(level, pos)) {
-            if (source.position().subtract(face.centre(pos)).dot(face.normal()) <= 0
-                    || coveredByNeighbour(level, pos, face, neighbour)) {
+            if (!face.facesLight(source.position(), face.centre(pos)) || coveredByNeighbour(level, pos, face, neighbour)) {
                 continue;
             }
             for (int a = 0; a <= GRID; a++) {
@@ -512,15 +545,23 @@ public final class ProjectedTint {
     }
 
     /**
-     * The faces of a block that can be painted, relative to it: its boxes' faces, at most {@link #MAX_PARTS} boxes, or for
-     * Copycats+'s slopes the faces their model draws ({@link ModelFaces}); none for the rest.
+     * The faces of a block that can be painted, relative to it: a solid full block's six; for a block drawn from its model,
+     * the faces the model draws there ({@link ModelFaces}), but none for leaves and plants while they may sway; for one its
+     * renderer draws (chests, beds), its boxes' faces from a list ({@link #boxes}); none for the rest.
      */
     private static List<PaintFace> faces(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.isSolidRender(level, pos)) {
             return FULL_BLOCK_FACES;
         }
-        if (CopycatsPlus.slanted(state)) {
+        if (modelFaces) {
+            if (state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) {
+                return sways(state) && plantsMove() ? List.of() : ModelFaces.of(level, pos, state);
+            }
+            if (state.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE) {
+                return List.of();
+            }
+        } else if (CopycatsPlus.slanted(state)) {
             return ModelFaces.of(level, pos, state);
         }
         List<PaintFace> kept = BOX_FACES.get(state);
@@ -539,6 +580,26 @@ public final class ProjectedTint {
         return faces;
     }
 
+    /** Leaves and plants, which shader packs and Create: Atmospherics sway: the paint cannot follow them. */
+    private static boolean sways(BlockState state) {
+        Block block = state.getBlock();
+        return state.is(net.minecraft.tags.BlockTags.LEAVES) || block instanceof net.minecraft.world.level.block.BushBlock
+                || block instanceof net.minecraft.world.level.block.VineBlock
+                || block instanceof net.minecraft.world.level.block.SugarCaneBlock;
+    }
+
+    /**
+     * True while plants may be drawn swaying: under a shader pack (most wave leaves and grass) or with Create:
+     * Atmospherics' wind. Painted as they stand still, they showed a coloured rim on one side (Dec 6); they go unpainted,
+     * as before.
+     */
+    private static boolean plantsMove() {
+        return com.goldskinmc.lightworks.compat.Shaders.inUse() || ATMOSPHERICS;
+    }
+
+    private static final boolean ATMOSPHERICS = net.neoforged.fml.ModList.get() != null
+            && net.neoforged.fml.ModList.get().isLoaded("aeronauticswinds");
+
     /**
      * The faces of each block state painted by its boxes, kept: the blocks painted have shapes that follow their state
      * alone, and a beam asks for a block's faces several times.
@@ -547,7 +608,8 @@ public final class ProjectedTint {
 
     /**
      * The boxes of a block that can be painted, relative to it. Only blocks drawn just as their shape says, or a flower
-     * would get a box of colour round it; none for the rest.
+     * would get a box of colour round it; none for the rest. Since blocks are painted from their models this list serves
+     * blocks their renderers draw (chests, beds), and every block with {@link #modelFaces} off.
      */
     private static List<AABB> boxes(Level level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
@@ -576,10 +638,10 @@ public final class ProjectedTint {
      * stopped by the path, left the path's own faces in the cell unpainted (dark squares on a path, Nov 11).
      */
     private static boolean coveredByNeighbour(Level level, BlockPos pos, PaintFace face, BlockPos.MutableBlockPos neighbour) {
-        if (!face.onEdge()) {
+        Direction side = face.cull();
+        if (side == null) {
             return false;
         }
-        Direction side = face.side();
         neighbour.setWithOffset(pos, side);
         return level.getBlockState(neighbour).isSolidRender(level, neighbour)
                 || !Block.shouldRenderFace(level.getBlockState(pos), level, pos, side, neighbour);
@@ -782,14 +844,18 @@ public final class ProjectedTint {
                 if (coveredByNeighbour(level, pos, face, neighbour)) {
                     continue;
                 }
-                Vec3 normal = face.normal();
                 Vec3 faceCentre = face.centre(pos);
+                Vec3 normal = face.normal();
+                // A face lit both ways takes the light as its other side would: same slant, same ray
+                if (face.litBothWays() && sources.get(0).position().subtract(faceCentre).dot(normal) < 0) {
+                    normal = normal.reverse();
+                }
                 lighting.clear();
                 boolean beamSees = false;
                 for (int s = 0; s < sources.size(); s++) {
                     Source source = sources.get(s);
-                    if (source.position().subtract(faceCentre).dot(normal) > 0
-                            && sees(level, source, side, faceCentre, normal, pos)) {
+                    if (face.facesLight(source.position(), faceCentre) && (face.litBothWays()
+                            ? seesThin(level, source, pos) : sees(level, source, side, faceCentre, normal, pos))) {
                         lighting.add(source.falloff());
                         beamSees |= s == 0;
                     }
@@ -877,6 +943,24 @@ public final class ProjectedTint {
         return answer;
     }
 
+    /**
+     * Whether the beam sees a block of thin faces lit both ways (a plant, a crop, a cobweb): one ray to the block's middle
+     * answers for all its faces. Asked per face and side, as for solid faces, a field of grass and flowers took several
+     * rays a plant, most of a moving light's time.
+     */
+    private static boolean seesThin(Level level, Source source, BlockPos pos) {
+        if (source.cellBits() == NOT_SHARED) {
+            return sees(level, source.position(), Vec3.atCenterOf(pos), Vec3.ZERO, pos);
+        }
+        long at = pos.asLong();
+        if (SEEN_THIN.containsKey(at)) {
+            return SEEN_THIN.get(at);
+        }
+        boolean answer = sees(level, source.position(), Vec3.atCenterOf(pos), Vec3.ZERO, pos);
+        SEEN_THIN.put(at, answer);
+        return answer;
+    }
+
     /** The answer the cell holding {@code pos} shares, asked of this face the first time. */
     private static boolean cellSees(Level level, Source source, Direction side, Vec3 faceCentre, Vec3 normal, BlockPos pos,
             int bits) {
@@ -910,11 +994,15 @@ public final class ProjectedTint {
         if (live && otherLight.length < other + CORNERS_PER_FACE) {
             otherLight = Arrays.copyOf(otherLight, Math.max(CORNERS_PER_FACE * 8, otherLight.length * 2));
         }
+        if (uvs.length < corners.length / 2) {
+            uvs = Arrays.copyOf(uvs, corners.length / 2);
+        }
         float lit = 0;
         float least = Float.MAX_VALUE;
         int i = base;
         for (int a = 0; a <= GRID; a++) {
             for (int b = 0; b <= GRID; b++) {
+                face.uv(a, b, GRID, uvs, i / 2);
                 double[] p = face.point(pos, a, b, GRID);
                 float light = falloff.at(p[0], p[1], p[2]);
                 corners[i++] = (float) (p[0] - originX);
@@ -969,6 +1057,10 @@ public final class ProjectedTint {
         // Shader packs replace the blending, which would turn the tint into glaring patches; under one the late pass may
         // draw it on the finished picture instead (LateBeams)
         if (LateBeams.capturing()) {
+            return;
+        }
+        // With that pass off the layers are left out under a pack: Iris draws nothing from our paint shader
+        if (com.goldskinmc.lightworks.compat.Shaders.inUse()) {
             return;
         }
         drawSafely(event.getCamera().getPosition(), event.getPoseStack(),
@@ -1099,7 +1191,7 @@ public final class ProjectedTint {
 
     @Nullable
     private VertexBuffer upload(@Nullable VertexBuffer buffer, boolean evenWalls) {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         int row = GRID + 1;
         for (int f = 0; f < faces; f++) {
             int base = f * FLOATS_PER_FACE;
@@ -1143,7 +1235,8 @@ public final class ProjectedTint {
 
     private void stillCorner(VertexConsumer out, int i, float light) {
         float k = light * corners[i + 3];
-        out.addVertex(corners[i], corners[i + 1], corners[i + 2]).setColor(k * red, k * green, k * blue, 1f);
+        out.addVertex(corners[i], corners[i + 1], corners[i + 2]).setUv(uvs[i / 2], uvs[i / 2 + 1])
+                .setColor(k * red, k * green, k * blue, 1f);
     }
 
     /**
@@ -1250,6 +1343,7 @@ public final class ProjectedTint {
                     int size = Math.max(FLOATS_PER_FACE * 64, mixedLight.length * 2);
                     mixedLight = Arrays.copyOf(mixedLight, size);
                     mixedPlaces = Arrays.copyOf(mixedPlaces, size);
+                    mixedUvs = Arrays.copyOf(mixedUvs, size / 2);
                     mixedSides = Arrays.copyOf(mixedSides, size / FLOATS_PER_FACE);
                 }
                 mixedSides[place] = faceSides[f];
@@ -1262,6 +1356,8 @@ public final class ProjectedTint {
                     mixedPlaces[to + c * 4] = place3.x;
                     mixedPlaces[to + c * 4 + 1] = place3.y;
                     mixedPlaces[to + c * 4 + 2] = place3.z;
+                    mixedUvs[(to + c * 4) / 2] = uvs[at / 2];
+                    mixedUvs[(to + c * 4) / 2 + 1] = uvs[at / 2 + 1];
                 }
             }
             int to = place * FLOATS_PER_FACE;
@@ -1322,7 +1418,8 @@ public final class ProjectedTint {
 
     private void spotCorner(VertexConsumer out, Matrix4f pose, int i, float amount) {
         float k = amount * corners[i + 3];
-        out.addVertex(pose, corners[i], corners[i + 1], corners[i + 2]).setColor(k * red, k * green, k * blue, 1f);
+        out.addVertex(pose, corners[i], corners[i + 1], corners[i + 2]).setUv(uvs[i / 2], uvs[i / 2 + 1])
+                .setColor(k * red, k * green, k * blue, 1f);
     }
 
     private static void drawMix(VertexConsumer out, Matrix4f pose, int mixed) {
@@ -1393,7 +1490,7 @@ public final class ProjectedTint {
             MIX_AMOUNTS.add(amounts.getFloat(t));
             MIX_VERSIONS.add(tint.version);
         }
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         drawMix(builder, new Matrix4f(), mixed);
         MeshData mesh = builder.build();
         if (mesh == null) {
@@ -1459,7 +1556,7 @@ public final class ProjectedTint {
         float g = mixedLight[i + 1];
         float b = mixedLight[i + 2];
         float k = mixedLight[i + 3];
-        out.addVertex(pose, mixedPlaces[i], mixedPlaces[i + 1], mixedPlaces[i + 2])
+        out.addVertex(pose, mixedPlaces[i], mixedPlaces[i + 1], mixedPlaces[i + 2]).setUv(mixedUvs[i / 2], mixedUvs[i / 2 + 1])
                 .setColor(LightMix.channel(r, r, g, b, k), LightMix.channel(g, r, g, b, k),
                         LightMix.channel(b, r, g, b, k), 1f);
     }

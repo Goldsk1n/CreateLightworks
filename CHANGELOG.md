@@ -16,6 +16,10 @@
 - Copycats+ copycats now take the lit square and dye colour of beams and lamps (asked for on Discord), as Create's
   own copycat panels and steps do: blocks, slabs, layers, boards, beams, slices, bytes, half panels, panes, vertical
   steps and stairs, and slopes, vertical slopes and slope layers, painted smoothly along the slant.
+- The lit square and dye colour now go on every block as it is drawn, not only on full blocks and a list of shapes:
+  flowers, grass and crops on their own leaves and petals, leaves on their leaves only, glass on its frame, and
+  cobwebs, fence gates, cauldrons, hoppers, anvils, lanterns, pots and blocks from other mods on their real shape.
+  Under shader packs and with Create: Atmospherics, which sway leaves and plants, those two stay unpainted as before.
 
 ## 1.2.0 (2026-12-04)
 
