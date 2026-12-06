@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The licence changes from MIT to PolyForm Shield 1.0.0 from this version on: modpacks, servers, add-ons and
+  compatibility code stay allowed, while using the code in a competing mod, a re-upload or an unofficial port is not.
+  Versions up to 1.2.0 stay under MIT. See the README for a plain summary.
 - Lights no longer melt snow and ice (asked for on GitHub): the light of Searchlights, Floodlights, Headlights,
   Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
   freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New

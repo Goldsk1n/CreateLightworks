@@ -68,4 +68,13 @@ Requires JDK 21.
 
 ## Licence
 
-[MIT](LICENSE).
+[PolyForm Shield 1.0.0](LICENSE) from the next release on, with additional permissions for modpacks, servers, add-ons
+and compatibility code at the top of the licence file. In plain words:
+
+- **Allowed:** playing with it, putting it in public or private modpacks, running it on servers, writing add-ons and
+  compatibility code for it, reading the source to learn from it, and changing it for your own use.
+- **Not allowed:** using this code, or a changed copy of it, in a product that competes with Create: Lightworks, such as
+  another lighting mod, a re-upload, or a port to another Minecraft version or loader.
+- Asking is always welcome: open an issue or ask on Discord for anything the licence does not clearly allow.
+
+Versions up to and including 1.2.0 were released under the MIT licence, and those versions stay under it.

@@ -26,6 +26,10 @@ sourceSets.main.resources {
 tasks.named('jar', Jar) {
     exclude('com/goldskinmc/lightworks/gametest/**')
     exclude('data/lightworks/structure/**')
+    // The licence and its Required Notice go with every copy of the jar
+    from('LICENSE') {
+        rename { 'LICENSE_lightworks' }
+    }
 }
 
 repositories {
