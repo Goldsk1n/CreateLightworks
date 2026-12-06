@@ -33,6 +33,7 @@ public final class LightworksClient {
         modBus.addListener(LampItemColours::registerProperties);
         HeadlampClient.register(modBus);
         LightPowerTooltip.register();
+        com.goldskinmc.lightworks.content.directional.LensReachTooltip.register();
         modBus.addListener(HeadlampLayer::register);
         CardboardBoxLamp.register();
         modBus.addListener(HeadlampBadge::register);

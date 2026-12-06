@@ -58,4 +58,24 @@ class FocusTest {
         // Out of range steps clamp, as the cone's do
         assertEquals(Focus.SLIDE, Focus.slide(40), 1e-12);
     }
+
+    /**
+     * Brightness is capped at 15, so focus pays in reach: how far each light keeps light 15 and light 8 at its widest, with
+     * no lens (the plain focus) and narrowest, at the default longest beam of 48 blocks. These are the lens tooltip's
+     * numbers.
+     */
+    @Test
+    void reachAtLightFifteenAndEight() {
+        double[][] searchlight = {{25.7, 31.6}, {32.5, 40.0}, {43.4, 48.0}};
+        double[][] flood = {{9.7, 12.6}, {12.3, 16.0}, {19.4, 25.3}};
+        int[] steps = {0, Focus.PLAIN, Focus.STEPS - 1};
+        for (int i = 0; i < 3; i++) {
+            assertEquals(searchlight[i][0], Focus.reach(SEARCHLIGHT, steps[i], 15, 48), 0.05);
+            assertEquals(searchlight[i][1], Focus.reach(SEARCHLIGHT, steps[i], 8, 48), 0.05);
+            assertEquals(flood[i][0], Focus.reach(FLOODLIGHT, steps[i], 15, 48), 0.05);
+            assertEquals(flood[i][1], Focus.reach(FLOODLIGHT, steps[i], 8, 48), 0.05);
+        }
+        // With the longest beam raised to 64, the narrowest Searchlight's light 8 reaches 53 blocks
+        assertEquals(53.3, Focus.reach(SEARCHLIGHT, Focus.STEPS - 1, 8, 64), 0.05);
+    }
 }

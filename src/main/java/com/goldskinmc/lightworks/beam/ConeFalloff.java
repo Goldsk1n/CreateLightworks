@@ -54,6 +54,14 @@ public final class ConeFalloff {
         return range;
     }
 
+    public double fullRange() {
+        return fullRange;
+    }
+
+    public double intensity() {
+        return intensity;
+    }
+
     public double coreDegrees() {
         return coreDegrees;
     }
@@ -77,7 +85,6 @@ public final class ConeFalloff {
         return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity);
     }
 
-    /** Light on the beam axis at {@code distance} blocks from the origin. */
     /**
      * True when no point within {@code radius} of offset (dx, dy, dz) gets light from the square beam of
      * {@link #lightInBeam}: a quick test before working out many points round it.
@@ -93,6 +100,7 @@ public final class ConeFalloff {
         return across - radius >= lensHalf + Math.max(0, along + radius) * visibleSpread;
     }
 
+    /** Light on the beam axis at {@code distance} blocks from the origin. */
     public double onAxis(double distance) {
         if (distance <= 0 || distance >= range) {
             return 0;

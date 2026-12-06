@@ -32,6 +32,11 @@ public final class LightworksLang {
         add("lightworks.goggles.power_short.label", "Power:");
         add("lightworks.goggles.power_short", "too little, %s%% bright; full light takes %s FE a tick");
         add("lightworks.tooltip.needs_power", "Needs FE power in this world");
+        add("lightworks.tooltip.lens_reach", "Reach at widest / no lens / narrowest:");
+        add("lightworks.tooltip.lens_reach_15", " Full light (15) to");
+        add("lightworks.tooltip.lens_reach_8", " Light 8 to");
+        add("lightworks.tooltip.lens_reach_line", "  %s: %s / %s / %s blocks");
+        add("lightworks.tooltip.lens_reach_both", "%s, %s");
         add("lightworks.goggles.housing.label", "Housing:");
         add("lightworks.goggles.housing", "%s");
         add("lightworks.housing.industrial_iron", "Industrial Iron");

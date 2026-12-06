@@ -26,6 +26,23 @@ public final class Focus {
         return SLIDE * Math.max(0, Math.min(STEPS - 1, step)) / (STEPS - 1);
     }
 
+    /**
+     * How far, in blocks, a beam of {@code own} cone at focus {@code step} still gives at least {@code level} block light
+     * where its centre lands: the light block before the spot takes the light on the axis, rounded
+     * ({@link ConeFalloff#onAxis}), and no beam is traced past {@code maxRange} (the server's longest beam). 0 if it never
+     * gives that much.
+     */
+    public static double reach(ConeFalloff own, int step, int level, double maxRange) {
+        ConeFalloff cone = own.focused(scale(step));
+        double needed = level - 0.5;
+        if (cone.intensity() < needed) {
+            return 0;
+        }
+        // Full to fullRange, then falling linearly to nothing at range
+        double far = cone.fullRange() + (cone.range() - cone.fullRange()) * (cone.intensity() - needed) / cone.intensity();
+        return Math.min(far, maxRange);
+    }
+
     /** How many times the light's own cone angles step {@code step} gives (clamped to 0-15). */
     public static double scale(int step) {
         int s = Math.max(0, Math.min(STEPS - 1, step));
