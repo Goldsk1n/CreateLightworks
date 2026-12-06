@@ -38,6 +38,12 @@ import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
+import net.createmod.catnip.gui.element.ScreenElement;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
@@ -334,7 +340,10 @@ final class LightworksScenes {
                 .pointAt(lens);
         scene.idle(80);
 
-        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick();
+        // Hold right-click on the lens, then its first row: the bubble shows one icon, so the row comes second
+        scene.overlay().showControls(lens, Pointing.LEFT, 25).rightClick();
+        scene.idle(25);
+        scene.overlay().showControls(lens, Pointing.LEFT, 40).showing(FOCUS_ROW);
         scene.idle(7);
         slideFocus(scene, util, light, Focus.PLAIN, Focus.STEPS - 1);
         scene.overlay().showText(70)
@@ -344,11 +353,12 @@ final class LightworksScenes {
                 .pointAt(lens);
         scene.idle(80);
         Vec3 spot = util.vector().topOf(Layouts.Lens.TARGET);
-        scene.overlay().showText(50)
-                .text("A narrow beam reaches further")
+        // Not in blocks: the server's maxBeamRange can shorten every beam
+        scene.overlay().showText(60)
+                .text("A narrow beam reaches nearly twice as far")
                 .placeNearTarget()
                 .pointAt(spot);
-        scene.idle(60);
+        scene.idle(70);
         slideFocus(scene, util, light, Focus.STEPS - 1, 0);
         scene.overlay().showText(50)
                 .text("A wide beam lights more")
@@ -359,15 +369,17 @@ final class LightworksScenes {
         BlockPos lever = Layouts.Lens.LEVER;
         scene.world().showSection(util.select().position(lever), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick();
+        scene.overlay().showControls(lens, Pointing.LEFT, 25).rightClick();
+        scene.idle(25);
+        scene.overlay().showControls(lens, Pointing.LEFT, 50).showing(REDSTONE_ROW);
         scene.idle(7);
         focus(scene, util, light, true, 0, true);
-        scene.overlay().showText(60)
+        scene.overlay().showText(70)
                 .attachKeyFrame()
-                .text("Its second row hands the focus to redstone")
+                .text("Hold right-click on the lens and pick the ⚡ row")
                 .placeNearTarget()
                 .pointAt(lens);
-        scene.idle(70);
+        scene.idle(80);
         scene.world().toggleRedstonePower(util.select().position(lever));
         scene.effects().indicateRedstone(lever);
         edit(scene, util, light, DirectionalLightBlockEntity.class, state -> {
@@ -375,7 +387,7 @@ final class LightworksScenes {
             state.setBrightness(15);
         });
         scene.overlay().showText(70)
-                .text("The signal then narrows the beam, and the light stays lit")
+                .text("A redstone signal narrows the beam; the light stays lit")
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(lever));
         scene.idle(80);
@@ -394,6 +406,25 @@ final class LightworksScenes {
                 .pointAt(lens);
         scene.idle(60);
         scene.markAsFinished();
+    }
+
+    /** The Focus box's two rows as its board marks them, for Ponder's control bubble. */
+    private static final ScreenElement FOCUS_ROW = new Glyph("◎");
+    private static final ScreenElement REDSTONE_ROW = new Glyph("⚡");
+
+    /** A board row's sign drawn twice size in the bubble's 16-pixel icon square. */
+    private record Glyph(String text) implements ScreenElement {
+        @Override
+        public void render(GuiGraphics graphics, int x, int y) {
+            Font font = Minecraft.getInstance().font;
+            // Plain: bold fills the ◎ in at this size
+            Component label = Component.literal(text);
+            graphics.pose().pushPose();
+            graphics.pose().translate(x + 8 - font.width(label), y, 0);
+            graphics.pose().scale(2, 2, 1);
+            graphics.drawString(font, label, 0, 0, 0xFFFFFF, false);
+            graphics.pose().popPose();
+        }
     }
 
     private static void focus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, boolean lens, int step,
