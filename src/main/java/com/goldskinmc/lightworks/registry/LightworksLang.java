@@ -37,7 +37,7 @@ public final class LightworksLang {
         add("lightworks.goggles.focus.label", "Focus:");
         add("lightworks.goggles.focus", "%s° wide");
         add("lightworks.goggles.focus_redstone.label", "Focus:");
-        add("lightworks.goggles.focus_redstone", "%s° wide, by redstone");
+        add("lightworks.goggles.focus_redstone", "%s° wide, by redstone, always lit");
         add("lightworks.goggles.reach.label", "Reach:");
         add("lightworks.goggles.reach", "full light to %s blocks");
         add("lightworks.goggles.housing.label", "Housing:");
@@ -51,6 +51,8 @@ public final class LightworksLang {
         add("lightworks.aim.tilt", "Tilt");
         add("lightworks.focus", "Focus");
         add("lightworks.focus.redstone", "by redstone");
+        add("lightworks.focus.hover", "Focus: %s° wide, full light to %s blocks");
+        add("lightworks.focus.hover_redstone", "Focus by redstone: %s° wide, full light to %s blocks, always lit");
         add("lightworks.goggles.moving_beam_only.label", "Moving:");
         add("lightworks.goggles.moving_beam_only", "beam only; LambDynamicLights lights the ground");
         add("lightworks.goggles.no_light_path.label", "Light:");
@@ -221,7 +223,7 @@ public final class LightworksLang {
         itemTooltip("polished_lens", "A _Glass Pane_ polished with _Sand Paper_. Ring it with _brass_ to make a Focusing Lens.");
         itemTooltip("focusing_lens", "Fits a _Searchlight_, _Floodlight_ or _Headlight_ to make its beam _narrower_ or _wider_.",
                 action("When R-clicked on a light", "Fits it. Set the focus on the _box on the lens_."),
-                behaviour("When the box is set to redstone", "The _signal_ focuses the beam, _narrowest at 15_, instead of dimming it."),
+                behaviour("When the box is set to redstone", "The _signal_ focuses the beam, _narrowest at 15_, instead of dimming it. Redstone _cannot switch the light off_ then."),
                 action("Sneak + Wrench on the light", "Takes the lens off again."));
     }
 

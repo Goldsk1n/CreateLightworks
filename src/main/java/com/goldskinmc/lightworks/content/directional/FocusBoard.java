@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.content.BoardGate;
 import com.goldskinmc.lightworks.content.Housing;
@@ -38,12 +39,35 @@ public class FocusBoard extends ScrollValueBehaviour {
     private static final Component SET = Component.literal("◎").withStyle(ChatFormatting.BOLD);
     private static final Component REDSTONE = Component.literal("⚡").withStyle(ChatFormatting.BOLD);
 
+    private static final Component TITLE = Component.translatable("lightworks.focus");
+
     private final DirectionalLightBlockEntity light;
+    /** What the hover label was last made from: the focus step, whether redstone sets it, and the longest beam. */
+    private int labelKey = Integer.MIN_VALUE;
 
     FocusBoard(DirectionalLightBlockEntity light) {
-        super(Component.translatable("lightworks.focus"), light, new OnLens(light));
+        super(TITLE, light, new OnLens(light));
         this.light = light;
         onlyActiveWhen(() -> light.lightState().lens());
+    }
+
+    /**
+     * The label shown while the box is pointed at says the focus and how far it keeps full light: the Pan and Tilt boxes
+     * cover the light's sides, and while one is pointed at, the goggles show nothing.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (getWorld() == null || !getWorld().isClientSide) {
+            return;
+        }
+        LightState state = light.lightState();
+        int key = (state.focusStep() * 2 + (state.focusByRedstone() ? 1 : 0)) * 100 + LightworksConfig.maxBeamRange();
+        if (key != labelKey) {
+            labelKey = key;
+            setLabel(Component.translatable(state.focusByRedstone() ? "lightworks.focus.hover_redstone" : "lightworks.focus.hover",
+                    light.focusWidth(state.focusStep()), light.fullLightReach()));
+        }
     }
 
     @Override
@@ -89,7 +113,7 @@ public class FocusBoard extends ScrollValueBehaviour {
 
     @Override
     public ValueSettingsBoard createBoard(Player player, BlockHitResult hitResult) {
-        return new ValueSettingsBoard(label, Focus.STEPS - 1, 4, ImmutableList.of(SET, REDSTONE),
+        return new ValueSettingsBoard(TITLE, Focus.STEPS - 1, 4, ImmutableList.of(SET, REDSTONE),
                 new ValueSettingsFormatter(this::formatSettings));
     }
 
@@ -118,8 +142,7 @@ public class FocusBoard extends ScrollValueBehaviour {
             return Component.empty().append(REDSTONE).append(" ")
                     .append(Component.translatable("lightworks.focus.redstone"));
         }
-        double width = 2 * light.lightType().beam().coreDegrees() * Focus.scale(settings.value());
-        return Component.empty().append(SET).append(" " + Math.round(width) + "°");
+        return Component.empty().append(SET).append(" " + light.focusWidth(settings.value()) + "°");
     }
 
     /** On the lens's face, square to the beam, wherever the light points. */
@@ -154,11 +177,14 @@ public class FocusBoard extends ScrollValueBehaviour {
             ms.mulPose(Axis.XP.rotationDegrees(pitch));
         }
 
-        /** A click anywhere on the light's outline in front of the lens and within its rim counts. */
+        /**
+         * A click anywhere on the light's outline in front of its own lens and within the rim counts: measured from the
+         * glass, the narrowest focus slid it past the block's face, where the crosshair lands, and the Pan box took it.
+         */
         @Override
         public boolean testHit(LevelAccessor level, BlockPos pos, BlockState state, Vec3 localHit) {
             Vec3 a = axis();
-            Vec3 lens = new Vec3(0.5, 0.5, 0.5).add(a.scale(light.lensDistance()));
+            Vec3 lens = new Vec3(0.5, 0.5, 0.5).add(a.scale(light.lightType().lensDistance()));
             Vec3 d = localHit.subtract(lens);
             double along = d.dot(a);
             double across = d.subtract(a.scale(along)).length();

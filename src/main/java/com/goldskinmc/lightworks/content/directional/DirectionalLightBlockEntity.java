@@ -139,6 +139,16 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         return state.lensDistance(type);
     }
 
+    /** How wide the beam's core is at focus {@code step}, in whole degrees, as the Focus box shows it. */
+    public long focusWidth(int step) {
+        return Math.round(2 * type.beam().coreDegrees() * Focus.scale(step));
+    }
+
+    /** How far the beam's centre keeps full light (15) at its focus now, in whole blocks ({@link Focus#reach}). */
+    public int fullLightReach() {
+        return (int) Math.floor(Focus.reach(type.beam(), state.focusStep(), 15, LightworksConfig.maxBeamRange()));
+    }
+
     /**
      * Client: how far a fitted lens is drawn slid out at this frame, in blocks, gliding over a few ticks when the focus
      * changes; -1 without a lens. Copies drawn inside a contraption, which do not tick, show the focus as it is.
@@ -570,11 +580,9 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         LightGoggles.power(tooltip, state, power, level, worldPosition);
         LightGoggles.housing(tooltip, getBlockState());
         if (state.lens()) {
-            int step = state.focusStep();
-            long width = Math.round(2 * type.beam().coreDegrees() * Focus.scale(step));
-            LightGoggles.line(tooltip, state.focusByRedstone() ? "focus_redstone" : "focus", ChatFormatting.AQUA, width);
-            LightGoggles.line(tooltip, "reach", ChatFormatting.AQUA,
-                    (int) Math.floor(Focus.reach(type.beam(), step, 15, LightworksConfig.maxBeamRange())));
+            LightGoggles.line(tooltip, state.focusByRedstone() ? "focus_redstone" : "focus", ChatFormatting.AQUA,
+                    focusWidth(state.focusStep()));
+            LightGoggles.line(tooltip, "reach", ChatFormatting.AQUA, fullLightReach());
         }
         if (type.followsMotion()) {
             LightGoggles.line(tooltip, state.signal() == 0 ? "headlight_auto" : "headlight_manual", ChatFormatting.AQUA);
