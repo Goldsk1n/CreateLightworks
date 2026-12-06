@@ -19,6 +19,11 @@
 - Copycats+ copycats now take the lit square and dye colour of beams and lamps (asked for on Discord), as Create's
   own copycat panels and steps do: blocks, slabs, layers, boards, beams, slices, bytes, half panels, panes, vertical
   steps and stairs, and slopes, vertical slopes and slope layers, painted smoothly along the slant.
+- With Create: Radars installed, a Pan-Tilt Head follows what a radar sees (asked for on Discord): select a radar
+  network's Network Filterer with Radars' Data Link, then click the head, and the light on top turns toward the contact
+  the network has selected. It needs rotation like any Create machine: the faster its shaft turns, the faster it follows,
+  and without rotation it stays still. With nothing selected it goes back to its sweep and redstone tilt. Engineer's
+  Goggles show whether it is following; sneak + Wrench unlinks it. Works on Sable vehicles too.
 - The lit square and dye colour now go on every block as it is drawn, not only on full blocks and a list of shapes:
   flowers, grass and crops on their own leaves and petals, leaves on their leaves only, glass on its frame, and
   cobwebs, fence gates, cauldrons, hoppers, anvils, lanterns, pots and blocks from other mods on their real shape.
