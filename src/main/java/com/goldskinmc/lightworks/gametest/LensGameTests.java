@@ -210,4 +210,46 @@ public final class LensGameTests {
         double distance = light.beamOrigin().distanceTo(centre);
         helper.assertTrue(Math.abs(distance - expected) < 1e-6, "beam starts " + distance + " from the centre, not " + expected);
     }
+
+    /**
+     * A new focus moves the server's light blocks at once (the beam is traced again), not at the next periodic search: a
+     * Floodlight on a wall shining at a stone wall 12 blocks east, from its widest focus to its narrowest.
+     */
+    @GameTest(template = "empty_long", timeoutTicks = 200)
+    public static void newFocusMovesTheLightAtOnce(GameTestHelper helper) {
+        BlockPos at = new BlockPos(0, 2, 2);
+        helper.setBlock(at, LightworksBlocks.FLOODLIGHT.getDefaultState().setValue(DirectionalLightBlock.FACING, Direction.EAST));
+        for (int y = 0; y < 5; y++) {
+            for (int z = 0; z < 5; z++) {
+                helper.setBlock(new BlockPos(12, y, z), Blocks.STONE);
+            }
+        }
+        DirectionalLightBlockEntity light = helper.getBlockEntity(at);
+        java.util.List<java.util.Set<BlockPos>> seen = new java.util.ArrayList<>();
+        // Checked one tick after each of three changes: the periodic re-trace (every few ticks) cannot meet all three
+        int[] steps = {Focus.STEPS - 1, 0, Focus.STEPS - 1};
+        var sequence = helper.startSequence()
+                .thenExecute(() -> light.setLens(true, 0, false))
+                .thenExecuteAfter(5, () -> seen.add(beamLights(helper)));
+        for (int step : steps) {
+            sequence = sequence.thenExecute(() -> light.setLens(true, step, false))
+                    .thenExecuteAfter(1, () -> {
+                        var now = beamLights(helper);
+                        helper.assertTrue(!now.equals(seen.get(seen.size() - 1)),
+                                "the light blocks stayed where the last focus put them: " + now);
+                        seen.add(now);
+                    });
+        }
+        sequence.thenSucceed();
+    }
+
+    private static java.util.Set<BlockPos> beamLights(GameTestHelper helper) {
+        java.util.Set<BlockPos> found = new java.util.HashSet<>();
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(1, 0, 0), new BlockPos(11, 4, 4))) {
+            if (helper.getBlockState(pos).is(LightworksBlocks.BEAM_LIGHT.get())) {
+                found.add(pos.immutable());
+            }
+        }
+        return found;
+    }
 }

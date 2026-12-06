@@ -480,6 +480,10 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         if (next != shape) {
             shape = next;
             clientBeam.setShape(next);
+            // A new focus changes every ray but the centre's and moves the lens: trace again now, or until the next
+            // periodic trace the beam was drawn with the old cone's ray lengths (lower rays that had met the ground
+            // stopping in the air, a milky patch over it: owner, Dec 6) and the server kept the old cone's light blocks
+            retraceDue = true;
         }
     }
 
