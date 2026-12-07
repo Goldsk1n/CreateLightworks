@@ -31,6 +31,7 @@ public final class LightworksClientConfig {
     private static final ModConfigSpec.BooleanValue BOARDS_ONLY_WITH_WRENCH;
     private static final ModConfigSpec.BooleanValue SHADER_HINT;
     private static final ModConfigSpec.BooleanValue CLIENT_LIGHT_BLOCKS;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITH_LIGHT_BLOCK_LIGHT;
     private static final ModConfigSpec.BooleanValue MOVING_LAMP_LIGHT;
     private static final ModConfigSpec.BooleanValue DEBUG_OVERLAY;
 
@@ -107,6 +108,14 @@ public final class LightworksClientConfig {
                         "light blocks placed in your own world only, which shader packs light up too.")
                 .translation("lightworks.configuration.clientLightBlocks")
                 .define("clientLightBlocks", true);
+        SHADER_PACKS_WITH_LIGHT_BLOCK_LIGHT = builder
+                .comment("Shader packs that build their own light from light blocks and leave out what dynamic lights mods",
+                        "light: under a pack whose name contains one of these, while it asks Iris for light blocks, lights on",
+                        "vehicles and contraptions, the Flashlight and headlamps light the world with client light blocks even",
+                        "with a dynamic lights mod installed. Checked Dec 2026: Bliss with floodfill on.")
+                .translation("lightworks.configuration.shaderPacksWithLightBlockLight")
+                .defineListAllowEmpty("shaderPacksWithLightBlockLight", List.of("bliss"), () -> "",
+                        value -> value instanceof String);
         MOVING_LAMP_LIGHT = builder
                 .comment("Warning, Tail and Brake Lights on vehicles and contraptions light the blocks round them, the 16",
                         "nearest you, with a steady dynamic light (or a client light block with no dynamic lights mod).")
@@ -213,6 +222,15 @@ public final class LightworksClientConfig {
 
     public static boolean insideHaze() {
         return !SPEC.isLoaded() || INSIDE_HAZE.get();
+    }
+
+    /**
+     * True while the selected shader pack is one of {@code shaderPacksWithLightBlockLight} and asks Iris for light blocks:
+     * our client light blocks then light for it, dynamic lights mods or not.
+     */
+    public static boolean packLightsFromLightBlocks() {
+        return SPEC.isLoaded() && clientLightBlocks() && Shaders.voxelizesLightBlocks()
+                && packListed(SHADER_PACKS_WITH_LIGHT_BLOCK_LIGHT.get());
     }
 
     public static boolean clientLightBlocks() {

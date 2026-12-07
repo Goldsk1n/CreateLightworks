@@ -60,6 +60,8 @@ public final class LampLights {
      */
     private static long lastGameTime = Long.MIN_VALUE;
     private static final Map<Object, Shown> SHOWN = new IdentityHashMap<>();
+    /** Whether the lights in {@link #SHOWN} are our client light blocks, to start again when that changes. */
+    private static boolean shownAsClientBlocks;
 
     private LampLights() {
     }
@@ -109,6 +111,13 @@ public final class LampLights {
     }
 
     private static void update(Vec3 camera) {
+        // A shader pack lit by light blocks came or went (DynamicLights.usesClientBlocks): new lights on the other path
+        boolean clientBlocks = DynamicLights.usesClientBlocks();
+        if (clientBlocks != shownAsClientBlocks) {
+            SHOWN.values().forEach(shown -> shown.spot.remove());
+            SHOWN.clear();
+            shownAsClientBlocks = clientBlocks;
+        }
         OFFERS.sort(Comparator.comparingDouble(offer -> offer.at().distanceToSqr(camera)));
         Set<Object> lit = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Offer> chosen = new ArrayList<>();

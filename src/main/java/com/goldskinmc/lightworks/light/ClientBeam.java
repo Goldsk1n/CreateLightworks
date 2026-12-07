@@ -418,6 +418,9 @@ public final class ClientBeam {
         if (spot == null) {
             // Ponder scenes and contraption render worlds draw beams too, but only the real world gets light
             spot = ClientBeams.isRealWorld(level) ? DynamicLights.createSpot() : DynamicSpot.NONE;
+        } else if (spot != DynamicSpot.NONE && (spot instanceof ClientLightSpot) != DynamicLights.usesClientBlocks()) {
+            // A shader pack lit by light blocks came or went (DynamicLights.usesClientBlocks): over to the other path
+            switchSpotPath();
         }
         BeamPose at = beam.moving() ? drawn : beam;
         moving = at.moving();
@@ -638,6 +641,26 @@ public final class ClientBeam {
             }
         }
         return landings;
+    }
+
+    /** Gives up the dynamic light and its handoff for new ones on the path {@link DynamicLights} picks now. */
+    private void switchSpotPath() {
+        clearPool();
+        if (ClientSafety.works(ClientSafety.DYNAMIC_LIGHT)) {
+            try {
+                spot.remove();
+                if (handoff != null) {
+                    handoff.remove();
+                }
+            } catch (RuntimeException e) {
+                ClientSafety.failed(ClientSafety.DYNAMIC_LIGHT, e);
+            }
+        }
+        handoff = null;
+        handoffTicks = 0;
+        spot = DynamicLights.createSpot();
+        lastSpot = null;
+        tickSpot = null;
     }
 
     private void clearPool() {

@@ -47,6 +47,43 @@ public final class Shaders {
         }
     }
 
+    @Nullable
+    private static Object renderingSettings;
+    @Nullable
+    private static Method voxelizes;
+    private static boolean voxelizesLooked;
+
+    /**
+     * True while a shader pack is in use that asked Iris to hand it the world's light blocks ({@code voxelizeLightBlocks}
+     * in its properties): Iris then gives each block that is a vanilla {@code LightBlock} its light level when the chunk
+     * is built, and such packs (Bliss with floodfill on) build their own light from those, where dynamic lights mods,
+     * which change only the lightmap, show nothing. Iris has no API for it; its settings object is read by reflection,
+     * false when that fails.
+     */
+    public static synchronized boolean voxelizesLightBlocks() {
+        if (!inUse()) {
+            return false;
+        }
+        if (!voxelizesLooked) {
+            voxelizesLooked = true;
+            try {
+                Class<?> type = Class.forName("net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings");
+                renderingSettings = type.getField("INSTANCE").get(null);
+                voxelizes = type.getMethod("shouldVoxelizeLightBlocks");
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+                // Another Iris: treated as a pack that does not
+            }
+        }
+        if (voxelizes == null) {
+            return false;
+        }
+        try {
+            return (boolean) voxelizes.invoke(renderingSettings);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** Where Iris keeps its settings, the selected pack among them. */
     private static final Path IRIS_CONFIG = FMLPaths.CONFIGDIR.get().resolve("iris.properties");
     private static long packReadAt = Long.MIN_VALUE;

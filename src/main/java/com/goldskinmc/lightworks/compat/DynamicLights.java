@@ -25,11 +25,11 @@ public final class DynamicLights {
     }
 
     /**
-     * True when a dynamic-light mod can take spots, or, with neither, our own client light blocks
-     * ({@link ClientLightSpot}) do.
+     * True when a dynamic-light mod can take spots, or our own client light blocks ({@link ClientLightSpot}) do: with
+     * neither mod, or under a shader pack lit by light blocks ({@link #usesClientBlocks}).
      */
     public static boolean present() {
-        return ldl() || (sdl() && SdlSpots.enabled()) || (!sdl() && clientLightBlocks());
+        return ldl() || (sdl() && SdlSpots.enabled()) || usesClientBlocks();
     }
 
     /**
@@ -38,6 +38,30 @@ public final class DynamicLights {
      */
     private static boolean clientLightBlocks() {
         return FMLEnvironment.dist.isClient() && LightworksClientConfig.clientLightBlocks();
+    }
+
+    private static long checkedAt = Long.MIN_VALUE;
+    private static boolean usesClientBlocks;
+
+    /**
+     * Whether new spots are our client light blocks: with no dynamic-light mod, or, with one, while a shader pack builds
+     * its own light from light blocks and leaves out what those mods light (Bliss with floodfill, GitHub #5; client config
+     * {@code shaderPacksWithLightBlockLight}). Beams and lamps holding the other kind switch over. Looked at again a
+     * quarter of a second after the last look at most, since every beam asks every tick.
+     */
+    public static boolean usesClientBlocks() {
+        if (!clientLightBlocks()) {
+            return false;
+        }
+        if (!ldl() && !sdl()) {
+            return true;
+        }
+        long now = System.nanoTime();
+        if (checkedAt == Long.MIN_VALUE || now - checkedAt >= 250_000_000L) {
+            checkedAt = now;
+            usesClientBlocks = LightworksClientConfig.packLightsFromLightBlocks();
+        }
+        return usesClientBlocks;
     }
 
     private static boolean ldl() {
@@ -50,13 +74,16 @@ public final class DynamicLights {
 
     /** A new dynamic spot, or {@link DynamicSpot#NONE} when no dynamic-light mod can take it. */
     public static DynamicSpot createSpot() {
+        if (usesClientBlocks()) {
+            return new ClientLightSpot();
+        }
         if (ldl()) {
             return LdlSpots.create();
         }
         if (sdl()) {
             return SdlSpots.create();
         }
-        return clientLightBlocks() ? new ClientLightSpot() : DynamicSpot.NONE;
+        return DynamicSpot.NONE;
     }
 
     /** Switches every dynamic spot dark (or back on) without removing it: for comparisons in testing. */
@@ -80,12 +107,15 @@ public final class DynamicLights {
 
     /** One-line status for the debug overlay and log. */
     public static String status() {
+        if (usesClientBlocks() && (ldl() || sdl())) {
+            return ClientLightSpot.status() + " (the shader pack takes light blocks only)";
+        }
         if (ldl()) {
             return LdlSpots.status();
         }
         if (sdl()) {
             return SdlSpots.status();
         }
-        return clientLightBlocks() ? ClientLightSpot.status() : "No dynamic light mod installed";
+        return usesClientBlocks() ? ClientLightSpot.status() : "No dynamic light mod installed";
     }
 }

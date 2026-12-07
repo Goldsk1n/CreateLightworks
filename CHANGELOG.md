@@ -4,8 +4,9 @@
 
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
-  visible beam showed there. The Flashlight, headlamps and lights on moving vehicles do the same when no dynamic lights
-  mod is installed.
+  visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with
+  LambDynamicLights or Sodium Dynamic Lights installed, whose light such packs leave out: under those packs they light
+  through invisible light blocks of their own instead (client config `shaderPacksWithLightBlockLight`, Bliss by default).
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight or Headlight with a right-click, it narrows
   or widens the beam on a Focus box on the lens itself, from 0.4 to 1.6 times the light's own width, and the lens slides
   out as the beam narrows. Narrower beams keep full light further (a Searchlight 25 blocks at its widest, 43 at its
