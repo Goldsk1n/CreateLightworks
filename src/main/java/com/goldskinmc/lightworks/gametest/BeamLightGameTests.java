@@ -9,6 +9,13 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -50,6 +57,27 @@ public final class BeamLightGameTests {
      * The game test server does not wait between ticks (4-7 ms each, not 50) while the light engine works
      * in real time on its own thread: measured up to 639 ms, 66 ticks. So the default 100 ticks are too few.
      */
+    /**
+     * A beam light is a vanilla Light block underneath, which shader packs with their own spread light are handed by
+     * Iris; what the Light item does to vanilla's stays off: no outline to click while holding one, and pick-block gives
+     * nothing.
+     */
+    @GameTest(template = EMPTY)
+    public static void beamLightIsAVanillaLightBlockWithoutItsItem(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 2, 2);
+        BlockState state = LightworksBlocks.BEAM_LIGHT.getDefaultState().setValue(BeamLightBlock.LEVEL, 12);
+        helper.setBlock(pos, state);
+        helper.assertTrue(state.getBlock() instanceof LightBlock, "a beam light is not a vanilla Light block");
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIGHT));
+        BlockPos world = helper.absolutePos(pos);
+        helper.assertTrue(helper.getLevel().getBlockState(world).getShape(helper.getLevel(), world,
+                CollisionContext.of(player)).isEmpty(), "holding the Light item shows a beam light's outline");
+        helper.assertTrue(state.getBlock().getCloneItemStack(helper.getLevel(), world, state).isEmpty(),
+                "pick-block on a beam light gives an item");
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_LONG, timeoutTicks = 1000)
     public static void s1SearchlightLightsAWallTwentyBlocksAway(GameTestHelper helper) {
         BlockPos light = new BlockPos(0, 2, 2);
