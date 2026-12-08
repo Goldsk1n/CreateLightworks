@@ -165,6 +165,22 @@ public final class BeamVisual {
                     .setOutputState(MainTarget.OUTPUT)
                     .setCullState(RenderStateShard.NO_CULL)
                     .createCompositeState(false));
+    /**
+     * The world's beams and lens glows, held back from Minecraft's shared buffer until every light's body is drawn
+     * ({@link #drawHeld}). In that buffer a body and a beam took turns (a render type drawn whenever the next one asked for
+     * it, {@code RenderType.cutout()} having no buffer of its own), so a lamp's body drawn after a beam in front of it
+     * covered that beam's haze and a body drawn before it did not: which lamps in a beam looked dark depended on the order
+     * Minecraft walks the lights (Dec 8). Flywheel draws the bodies before every block entity, and the late pass draws the
+     * beams after the level: both haze every lamp behind a beam, and now this path does too. Without a shader pack only;
+     * with one, beams go to the late pass or the pack routes as before.
+     */
+    private static final MultiBufferSource.BufferSource HELD = MultiBufferSource.immediateWithBuffers(
+            net.minecraft.Util.make(new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<RenderType,
+                    com.mojang.blaze3d.vertex.ByteBufferBuilder>(), map -> {
+                map.put(BEAM, new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 16));
+                map.put(BEAM_OPEN, new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 16));
+                map.put(GLOW, new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 12));
+            }), new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
     /** How finely the line from the eye to the lens is checked for blocks, in blocks. */
     private static final double SIGHT_STEP = 0.25;
 
@@ -187,6 +203,9 @@ public final class BeamVisual {
         if (!beam.preview() && LateBeams.capturing()) {
             LateBeams.record(poseStack, lens, axis, beam, rgb);
             return;
+        }
+        if (!beam.preview() && !Shaders.inUse() && buffers == Minecraft.getInstance().renderBuffers().bufferSource()) {
+            buffers = HELD;
         }
         if (ClientSafety.works(ClientSafety.BEAMS)) {
             try {
@@ -579,8 +598,20 @@ public final class BeamVisual {
         poseStack.popPose();
     }
 
+    /**
+     * Draws the held beams ({@link #HELD}) after what Minecraft's buffer still holds (the last light bodies drawn). Called
+     * once the block entities are drawn, and by {@link #flush}.
+     */
+    public static void drawHeld() {
+        Minecraft.getInstance().renderBuffers().bufferSource().endLastBatch();
+        HELD.endBatch();
+    }
+
     /** Draws what {@link #renderInWorld} queued at once, so none of it waits for the next frame. */
     public static void flush(MultiBufferSource.BufferSource buffers) {
+        if (buffers == Minecraft.getInstance().renderBuffers().bufferSource()) {
+            drawHeld();
+        }
         buffers.endBatch(BEAM);
         buffers.endBatch(BEAM_OPEN);
         buffers.endBatch(GLOW);

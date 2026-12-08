@@ -92,6 +92,10 @@ public final class LateBeams {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            // Every light's body is drawn by now: the beams held back from Minecraft's buffer go over them
+            BeamVisual.drawHeld();
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && active()) {
             drawPendingSolids();
             // Where the usual beams are drawn: what they are tested against, before glass and water
