@@ -1,5 +1,7 @@
 package com.goldskinmc.lightworks.registry;
 
+import com.goldskinmc.lightworks.content.beacon.RotatingBeaconVisual;
+import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadVisual;
 import static com.goldskinmc.lightworks.Lightworks.REGISTRATE;
 
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlock;
@@ -31,12 +33,14 @@ public final class LightworksBlockEntities {
 
     public static final BlockEntityEntry<PanTiltHeadBlockEntity> PAN_TILT_HEAD = REGISTRATE
             .blockEntity("pan_tilt_head", PanTiltHeadBlockEntity::new)
+            .visual(() -> PanTiltHeadVisual::new, false)
             .validBlocks(LightworksBlocks.PAN_TILT_HEAD)
             .renderer(() -> PanTiltHeadRenderer::new)
             .register();
 
     public static final BlockEntityEntry<RotatingBeaconBlockEntity> ROTATING_BEACON = REGISTRATE
             .blockEntity("rotating_beacon", RotatingBeaconBlockEntity::new)
+            .visual(() -> RotatingBeaconVisual::new, true)
             .validBlocks(LightworksBlocks.ROTATING_BEACON)
             .renderer(() -> RotatingBeaconRenderer::new)
             .register();

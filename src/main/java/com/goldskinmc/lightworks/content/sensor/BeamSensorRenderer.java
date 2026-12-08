@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.sensor;
 
+import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,6 +27,7 @@ public class BeamSensorRenderer implements BlockEntityRenderer<BeamSensorBlockEn
         if (sensor.getLevel() instanceof VirtualRenderWorld) {
             return;
         }
+        long start = Timer.start();
         DyeColor colour = sensor.lightState().colour();
         int rgb = colour == null ? CLEAR : colour.getTextureDiffuseColor() & 0xFFFFFF;
         int power = sensor.getBlockState().getValue(BeamSensorBlock.POWER);
@@ -35,5 +37,6 @@ public class BeamSensorRenderer implements BlockEntityRenderer<BeamSensorBlockEn
         PartRenderer.lens(poseStack, buffers, "beam_sensor/lens", rgb, power > 0 ? 0.4f + 0.6f * power / 15f : 0,
                 packedLight);
         poseStack.popPose();
+        Timer.LIGHT_BODY.stop(start);
     }
 }

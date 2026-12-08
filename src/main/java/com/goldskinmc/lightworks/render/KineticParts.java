@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 
 /**
  * Create's own moving parts on our kinetic blocks, turned the way Create turns them, so they line up with
- * the shafts next to them. Drawn by our block entity renderers: we register no Flywheel visuals.
+ * the shafts next to them. Drawn by our block entity renderers where Flywheel does not draw our visuals (they use Create's own rotating instances).
  */
 public final class KineticParts {
     private KineticParts() {

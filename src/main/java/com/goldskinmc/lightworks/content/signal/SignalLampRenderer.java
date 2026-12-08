@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.signal;
 
+import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
@@ -24,8 +25,10 @@ public class SignalLampRenderer implements BlockEntityRenderer<SignalLampBlockEn
         if (lamp.getLevel() instanceof VirtualRenderWorld) {
             return;
         }
+        long start = Timer.start();
         renderLens(poseStack, buffers, lamp.lightType(), lamp.facing(), lamp.rgb(), lamp.intensity(partialTick),
                 packedLight);
+        Timer.LIGHT_BODY.stop(start);
     }
 
     static void renderLens(PoseStack poseStack, MultiBufferSource buffers, LightType type, Direction facing, int rgb,

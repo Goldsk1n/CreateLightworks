@@ -10,8 +10,12 @@
   made one server tick in forty take 36 ms, now 2.5 ms at worst. The bodies of Searchlights, Floodlights and Headlights
   (head, yoke, lens, a fitted Focusing Lens) are now drawn by Flywheel, which ships with Create, as Create draws its
   shafts: kept on the graphics card and redrawn only when they turn or change. A hundred Floodlights seen from above:
-  9.5 ms a frame instead of 15. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. A big block change far from any light (an explosion, a contraption
+  9.5 ms a frame instead of 15. Rotating Beacons and Pan-Tilt Heads too, their shafts turned by Create's own: fifty
+  turning beacons took 1.7 ms a frame to draw, now too little to measure. A turning head is posed every frame however far off, so it never
+  falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. A big block change far from any light (an explosion, a contraption
   assembling) no longer makes every light in the world find its lit faces again at once.
+- A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
+  dark and others hazed, depending on the order the game drew them in.
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
   visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with

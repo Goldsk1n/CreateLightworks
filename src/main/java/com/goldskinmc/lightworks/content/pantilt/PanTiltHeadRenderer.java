@@ -1,5 +1,7 @@
 package com.goldskinmc.lightworks.content.pantilt;
 
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.render.KineticParts;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
@@ -17,6 +19,11 @@ public class PanTiltHeadRenderer implements BlockEntityRenderer<PanTiltHeadBlock
     @Override
     public void render(PanTiltHeadBlockEntity head, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
             int packedLight, int packedOverlay) {
+        // Flywheel draws the head where it runs (PanTiltHeadVisual)
+        if (VisualizationManager.supportsVisualization(head.getLevel())) {
+            return;
+        }
+        long start = Timer.start();
         KineticParts.shaftHalf(head, head.facing().getOpposite(), poseStack, buffers, packedLight);
         poseStack.pushPose();
         MountFrame.enter(poseStack, head.facing());
@@ -24,5 +31,6 @@ public class PanTiltHeadRenderer implements BlockEntityRenderer<PanTiltHeadBlock
         MountFrame.toCorner(poseStack);
         PartRenderer.solid(poseStack, buffers, Partials.get("pan_tilt_head/turntable"), packedLight);
         poseStack.popPose();
+        Timer.LIGHT_BODY.stop(start);
     }
 }

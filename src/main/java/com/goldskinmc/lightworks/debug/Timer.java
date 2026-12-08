@@ -21,7 +21,7 @@ public enum Timer {
     TINT_MIX,
     /** Searchlight, Floodlight and Headlight renderers in the world: their visible beams, once a frame each. */
     LIGHT_RENDER,
-    /** The same renderers' moving parts (yoke, head, lens), once a frame each. */
+    /** Lights' bodies drawn by their renderers (head, yoke, rotor, turntable, lenses), once a frame each. */
     LIGHT_BODY;
 
     private final LongAdder nanos = new LongAdder();
