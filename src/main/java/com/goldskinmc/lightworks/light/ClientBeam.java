@@ -728,7 +728,8 @@ public final class ClientBeam {
         }
         layersStale |= moved;
         if (changesSeen != BlockChanges.count()) {
-            layersStale |= BlockChanges.any(changesSeen, pos -> reaches(at, lit, brightness, pos));
+            layersStale |= BlockChanges.any(changesSeen, pos -> reaches(at, lit, brightness, pos, CHANGE_MARGIN),
+                    section -> reaches(at, lit, brightness, section, CHANGE_MARGIN + BlockChanges.SECTION_REACH));
             changesSeen = BlockChanges.count();
         }
         if (!layersStale && tintRgb == layersRgb && brightness == layersBrightness && layersShown) {
@@ -861,22 +862,22 @@ public final class ClientBeam {
     }
 
     /** True if a block here could change what the layers paint: inside the beam's square or the glow round its spot. */
-    private boolean reaches(BeamPose at, @Nullable BeamTrace.Landing lit, int brightness, long pos) {
+    private boolean reaches(BeamPose at, @Nullable BeamTrace.Landing lit, int brightness, long pos, double margin) {
         Vec3 centre = Vec3.atCenterOf(BlockPos.of(pos));
         if (lit != null) {
-            double glow = lit.light() * brightness / 15.0 * GLOW_PER_LEVEL + CHANGE_MARGIN;
+            double glow = lit.light() * brightness / 15.0 * GLOW_PER_LEVEL + margin;
             if (lit.hit().end().distanceToSqr(centre) < glow * glow) {
                 return true;
             }
         }
         Vec3 fromLens = centre.subtract(at.origin());
         double along = fromLens.dot(at.direction());
-        if (along < -CHANGE_MARGIN || along > BeamTrace.range(shape) + CHANGE_MARGIN) {
+        if (along < -margin || along > BeamTrace.range(shape) + margin) {
             return false;
         }
         double across = fromLens.subtract(at.direction().scale(along)).length();
         // The square's corners are further out than its sides
-        return across < Math.tan(BeamTrace.visibleHalfAngle(shape)) * Math.max(0, along) * Math.sqrt(2) + lensHalf + CHANGE_MARGIN;
+        return across < Math.tan(BeamTrace.visibleHalfAngle(shape)) * Math.max(0, along) * Math.sqrt(2) + lensHalf + margin;
     }
 
     /**
