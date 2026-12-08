@@ -5,6 +5,7 @@ import static com.goldskinmc.lightworks.Lightworks.REGISTRATE;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlock;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlockEntity;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightRenderer;
+import com.goldskinmc.lightworks.content.directional.DirectionalLightVisual;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlockEntity;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconRenderer;
 import com.goldskinmc.lightworks.content.pantilt.PanTiltHeadBlockEntity;
@@ -76,7 +77,9 @@ public final class LightworksBlockEntities {
     /** One block entity type per directional light block, all with the same class and renderer. */
     private static BlockEntityEntry<DirectionalLightBlockEntity> directional(String name,
             BlockEntry<? extends DirectionalLightBlock> block) {
+        // The body through Flywheel where it runs; the renderer draws the beam, and the body where Flywheel does not
         return REGISTRATE.blockEntity(name, DirectionalLightBlockEntity::new)
+                .visual(() -> DirectionalLightVisual::new, true)
                 .validBlocks(block)
                 .renderer(() -> DirectionalLightRenderer::new)
                 .register();

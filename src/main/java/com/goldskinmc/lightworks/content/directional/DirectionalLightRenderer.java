@@ -6,6 +6,7 @@ import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
 import com.goldskinmc.lightworks.render.ViewFrustum;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
 import com.goldskinmc.lightworks.render.Partials;
@@ -38,8 +39,10 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         float lit = inContraption ? -1 : light.beam().brightness() / 15f;
         Housing housing = light.getBlockState().getValue(Housing.PROPERTY);
         long bodyStart = Timer.start();
-        // Asked to be drawn off-screen for its beam: the lamp itself only while its block is in view
-        if (ViewFrustum.mayShowBlock(light.getLevel(), poseStack.last().pose())) {
+        // Flywheel draws the lamp where it runs (DirectionalLightVisual). Otherwise, asked to be drawn off-screen for its
+        // beam, the lamp itself only while its block is in view
+        if (!VisualizationManager.supportsVisualization(light.getLevel())
+                && ViewFrustum.mayShowBlock(light.getLevel(), poseStack.last().pose())) {
             if (light.getBlockState().getValue(DirectionalLightBlock.ON_HEAD)) {
                 renderBase(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], packedLight);
             }

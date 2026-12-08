@@ -7,7 +7,10 @@
   near the camera, and lights find their part models faster. With a hundred Floodlights in view a frame took 13.9 ms
   instead of 16.7; looking away from them under Sodium, 7.7 ms instead of 14.3. Fixed lights now do their periodic
   re-trace and surface search on ticks of their own rather than all on the same tick: 50 Floodlights placed together
-  made one server tick in forty take 36 ms, now 2.5 ms at worst. A big block change far from any light (an explosion, a contraption
+  made one server tick in forty take 36 ms, now 2.5 ms at worst. The bodies of Searchlights, Floodlights and Headlights
+  (head, yoke, lens, a fitted Focusing Lens) are now drawn by Flywheel, which ships with Create, as Create draws its
+  shafts: kept on the graphics card and redrawn only when they turn or change. A hundred Floodlights seen from above:
+  9.5 ms a frame instead of 15. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. A big block change far from any light (an explosion, a contraption
   assembling) no longer makes every light in the world find its lit faces again at once.
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the

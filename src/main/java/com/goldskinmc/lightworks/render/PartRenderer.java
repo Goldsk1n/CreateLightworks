@@ -63,18 +63,39 @@ public final class PartRenderer {
     /** A lens part tinted {@code rgb} taken {@code toWhite} of the way to white, and its core while lit. */
     private static void drawLens(PoseStack poseStack, VertexConsumer out, String part, int rgb, float toWhite,
             float intensity, int worldLight) {
+        float[] colour = lensColour(rgb, toWhite, intensity, false, new float[3]);
+        int light = lensLit(intensity) ? LightTexture.FULL_BRIGHT : worldLight;
+        draw(poseStack, out, Partials.get(part), colour[0], colour[1], colour[2], light, false);
+        String core = part + "_core";
+        if (lensLit(intensity) && Partials.has(core)) {
+            lensColour(rgb, toWhite, intensity, true, colour);
+            draw(poseStack, out, Partials.get(core), colour[0], colour[1], colour[2], light, false);
+        }
+    }
+
+    /** Whether a lens at {@code intensity} glows: full-bright, with its core drawn. */
+    public static boolean lensLit(float intensity) {
+        return intensity > 0.02f;
+    }
+
+    /**
+     * The colour a lens part is drawn in, into {@code out}: {@code rgb} taken {@code toWhite} of the way to white, dimmed
+     * while unlit; its core ({@code core}) halfway on to warm white. Shared with the Flywheel visuals.
+     */
+    public static float[] lensColour(int rgb, float toWhite, float intensity, boolean core, float[] out) {
         float k = UNLIT_LENS + (1 - UNLIT_LENS) * Math.max(0, Math.min(1, intensity));
         float red = mix((rgb >> 16 & 0xFF) / 255f, toWhite);
         float green = mix((rgb >> 8 & 0xFF) / 255f, toWhite);
         float blue = mix((rgb & 0xFF) / 255f, toWhite);
-        boolean lit = intensity > 0.02f;
-        int light = lit ? LightTexture.FULL_BRIGHT : worldLight;
-        draw(poseStack, out, Partials.get(part), red * k, green * k, blue * k, light, false);
-        String core = part + "_core";
-        if (lit && Partials.has(core)) {
-            draw(poseStack, out, Partials.get(core), (red + CORE_RED) / 2 * k, (green + CORE_GREEN) / 2 * k,
-                    (blue + CORE_BLUE) / 2 * k, light, false);
+        if (core) {
+            red = (red + CORE_RED) / 2;
+            green = (green + CORE_GREEN) / 2;
+            blue = (blue + CORE_BLUE) / 2;
         }
+        out[0] = red * k;
+        out[1] = green * k;
+        out[2] = blue * k;
+        return out;
     }
 
     private static float mix(float channel, float toWhite) {
