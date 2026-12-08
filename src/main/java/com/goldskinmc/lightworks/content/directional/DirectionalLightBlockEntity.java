@@ -108,6 +108,8 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         this.clientBeam = new ClientBeam(shape, (float) this.type.lensHalf());
         this.power = new LightPower(this.type, this);
         setLazyTickRate(RETRACE_INTERVAL_TICKS);
+        // Re-traced on a tick of its own, not with every light placed or loaded beside it
+        lazyTickCounter = ServerBeamLight.phase(pos, RETRACE_INTERVAL_TICKS);
     }
 
     @Override

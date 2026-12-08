@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -34,6 +35,14 @@ public final class ServerBeamLight {
     private List<BeamTrace.Landing> area = List.of();
     private long areaKey;
     private long areaDue;
+
+    /**
+     * A tick in {@code period} picked by where a light is, for work it does that often: lights placed or loaded together
+     * did it all on the same tick (Dec 8: 50 Floodlights searched their surfaces on one tick every 2 seconds).
+     */
+    public static int phase(BlockPos pos, int period) {
+        return (int) Math.floorMod(HashCommon.mix(pos.asLong()), (long) period);
+    }
 
     public ServerBeamLight() {
         this("BeamLight");
@@ -65,8 +74,9 @@ public final class ServerBeamLight {
         }
         if (key != areaKey || now >= areaDue) {
             area = BeamArea.landings(level, origin, axis, shape, lensHalf, range, landed);
+            // The first time a little sooner, by where the light is: lights placed or loaded together searched on one tick
+            areaDue = now + (areaKey == 0 ? 1 + phase(owner, AREA_REFRESH_TICKS) : AREA_REFRESH_TICKS);
             areaKey = key;
-            areaDue = now + AREA_REFRESH_TICKS;
         }
         List<BeamTrace.Landing> all = new ArrayList<>(landed.size() + area.size());
         all.addAll(landed);

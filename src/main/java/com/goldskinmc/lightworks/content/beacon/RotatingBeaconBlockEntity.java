@@ -56,6 +56,8 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
 
     public RotatingBeaconBlockEntity(BlockEntityType<?> blockEntityType, BlockPos pos, BlockState blockState) {
         super(blockEntityType, pos, blockState);
+        // Re-traced on a tick of its own, not with every beacon placed or loaded beside it
+        lazyTicks = ServerBeamLight.phase(pos, RETRACE_INTERVAL_TICKS);
     }
 
     public LightType lightType() {

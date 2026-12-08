@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Better performance with many lights. Beams and lamps wholly out of view are no longer drawn each frame (with Sodium,
+  every one in range was, also looking away), beams are built with half the vertices and a much cheaper check for haze
+  near the camera, and lights find their part models faster. With a hundred Floodlights in view a frame took 13.9 ms
+  instead of 16.7; looking away from them under Sodium, 7.7 ms instead of 14.3. Fixed lights now do their periodic
+  re-trace and surface search on ticks of their own rather than all on the same tick: 50 Floodlights placed together
+  made one server tick in forty take 36 ms, now 2.5 ms at worst. A big block change far from any light (an explosion, a contraption
+  assembling) no longer makes every light in the world find its lit faces again at once.
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
   visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with
