@@ -3,6 +3,8 @@ package com.goldskinmc.lightworks.light;
 import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.beam.BeamFrame;
+import com.goldskinmc.lightworks.compat.Shaders;
+import com.goldskinmc.lightworks.render.ViewFrustum;
 import com.goldskinmc.lightworks.render.MainTarget;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -112,6 +114,28 @@ public final class BeamVisual {
                     .setOutputState(MainTarget.OUTPUT)
                     .setCullState(RenderStateShard.CULL)
                     .createCompositeState(false));
+    /**
+     * The same without culling, each face drawn once: half the vertices of drawing both windings, the same picture, since
+     * culling showed one winding of each face from any side. Only without a shader pack, which may cull on its own.
+     */
+    private static final RenderType BEAM_OPEN = RenderType.create("lightworks_beam_open",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setOutputState(MainTarget.OUTPUT)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .createCompositeState(false));
+    private static final Vector3f[] RAY_NEAR = vectors(BeamFrame.RIM);
+    private static final Vector3f[] RAY_FAR = vectors(BeamFrame.RIM);
+    private static final Vector3f[] RAY_DIRECTIONS = vectors(BeamFrame.RIM);
+    private static final float[] RAY_LENGTHS = new float[BeamFrame.RIM];
+    private static final float[] RAY_FAR_ALPHA = new float[BeamFrame.RIM];
+    private static final float[] RAY_NEAR_ALPHA = new float[BeamFrame.RIM];
+    private static final Vector3f OFFSET = new Vector3f();
+    /** True while the beam being built goes into {@link #BEAM_OPEN}. Render thread only. */
+    private static boolean oneWinding;
 
     /** Strongest the lens glow gets, looking straight into a beam at full brightness. */
     private static final float GLOW_ALPHA = 0.5f;
@@ -173,6 +197,7 @@ public final class BeamVisual {
                 ClientSafety.failed(ClientSafety.BEAMS, e);
             } finally {
                 nearFadeEnd = NEAR_FADE_END;
+                oneWinding = false;
             }
         }
     }
@@ -202,16 +227,20 @@ public final class BeamVisual {
         }
 
         // Lens and far points of every ray round the rim, and how bright the beam still is at each far point
+        // Scratch arrays (render thread only): a hundred beams made some 15000 small objects a frame
         int rays = BeamFrame.RIM;
-        Vector3f[] near = new Vector3f[rays];
-        Vector3f[] far = new Vector3f[rays];
-        Vector3f[] directions = new Vector3f[rays];
-        float[] lengths = new float[rays];
-        float[] farAlpha = new float[rays];
+        Vector3f[] near = RAY_NEAR;
+        Vector3f[] far = RAY_FAR;
+        Vector3f[] directions = RAY_DIRECTIONS;
+        float[] lengths = RAY_LENGTHS;
+        float[] farAlpha = RAY_FAR_ALPHA;
+        Vector3f offset = OFFSET;
         for (int k = 0; k < rays; k++) {
-            Vector3f offset = new Vector3f(u).mul((float) BeamFrame.rimU(k)).add(new Vector3f(v).mul((float) BeamFrame.rimV(k)));
-            near[k] = new Vector3f(offset).mul(beam.lensHalf()).add(lens);
-            directions[k] = new Vector3f(offset).mul(spread).add(axis).normalize();
+            float ru = (float) BeamFrame.rimU(k);
+            float rv = (float) BeamFrame.rimV(k);
+            offset.set(u.x * ru + v.x * rv, u.y * ru + v.y * rv, u.z * ru + v.z * rv);
+            near[k].set(offset).mul(beam.lensHalf()).add(lens);
+            directions[k].set(offset).mul(spread).add(axis).normalize();
             lengths[k] = beam.rimLength(k) + (beam.rimHit(k) ? INTO_BLOCK : 0);
         }
         // A carried lamp's rays that land on nothing end a little past where its centre lands (sideReach): aimed from the
@@ -247,23 +276,28 @@ public final class BeamVisual {
             }
         }
         // A ray that ran on far past it keeps less haze from the lens on, not only toward its end: see overshoot
-        float[] nearAlpha = new float[rays];
+        float[] nearAlpha = RAY_NEAR_ALPHA;
         for (int k = 0; k < rays; k++) {
-            far[k] = new Vector3f(directions[k]).mul(lengths[k]).add(near[k]);
+            far[k].set(directions[k]).mul(lengths[k]).add(near[k]);
             float kept = overshoot(outer, k, reach);
             nearAlpha[k] = alpha * kept;
             farAlpha[k] = alphaAt(alpha, shape, lengths[k]) * kept;
         }
 
         Matrix4f pose = poseStack.last().pose();
+        // Wholly out of view: nothing to build (the light asks to be drawn off-screen, so nothing else culls it)
+        if (!beam.preview() && !inView(pose, near, directions, outer != null ? outer : lengths)) {
+            return;
+        }
         // Ponder draws block entities before the scene's blocks: there the beam goes in the late phase. In the End under a
         // shader pack it goes another way, which the pack does not break up (EndPackBeam)
+        oneWinding = false;
         VertexConsumer out = buffers instanceof SuperRenderTypeBuffer phased ? phased.getLateBuffer(BEAM)
                 : !beam.preview() && PackParticleBeam.active()
                         ? PackParticleBeam.wrap(buffers.getBuffer(PackParticleBeam.BEAM))
                 : !beam.preview() && PackBeaconBeam.active() ? PackBeaconBeam.wrap(buffers.getBuffer(PackBeaconBeam.BEAM))
                 : !beam.preview() && EndPackBeam.active() ? EndPackBeam.wrap(buffers.getBuffer(EndPackBeam.BEAM))
-                : buffers.getBuffer(BEAM);
+                : buffers.getBuffer((oneWinding = !Shaders.inUse()) ? BEAM_OPEN : BEAM);
         // The four sides, walking the square's rim from ray to ray
         for (int k = 0; k < rays; k++) {
             int a = k;
@@ -468,7 +502,42 @@ public final class BeamVisual {
         return alpha * (float) (share * Math.max(0, 1 - HAZE * length / shape.range()));
     }
 
-    /** Both windings, so the beam shows from inside and outside whatever the culling state. */
+    private static Vector3f[] vectors(int count) {
+        Vector3f[] vectors = new Vector3f[count];
+        for (int i = 0; i < count; i++) {
+            vectors[i] = new Vector3f();
+        }
+        return vectors;
+    }
+
+    /** Whether the box round every ray, from the lens to as far as any of it is drawn, may be in view. */
+    private static boolean inView(Matrix4f pose, Vector3f[] near, Vector3f[] directions, float[] lengths) {
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float minZ = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+        float maxZ = -Float.MAX_VALUE;
+        for (int k = 0; k < near.length; k++) {
+            Vector3f n = near[k];
+            float length = lengths[k] + INTO_BLOCK;
+            float fx = n.x + directions[k].x * length;
+            float fy = n.y + directions[k].y * length;
+            float fz = n.z + directions[k].z * length;
+            minX = Math.min(minX, Math.min(n.x, fx));
+            minY = Math.min(minY, Math.min(n.y, fy));
+            minZ = Math.min(minZ, Math.min(n.z, fz));
+            maxX = Math.max(maxX, Math.max(n.x, fx));
+            maxY = Math.max(maxY, Math.max(n.y, fy));
+            maxZ = Math.max(maxZ, Math.max(n.z, fz));
+        }
+        return ViewFrustum.mayShow(pose, minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /**
+     * Both windings, so the beam shows from inside and outside whatever the culling state; one into {@link #BEAM_OPEN},
+     * which does not cull.
+     */
     private static void twoSided(VertexConsumer out, Matrix4f pose, Vector3f nearA, Vector3f nearB, Vector3f farB,
             Vector3f farA, float nearAlpha, float farAlphaB, float farAlphaA, float red, float green, float blue) {
         twoSided(out, pose, nearA, nearB, farB, farA, nearAlpha, farAlphaB, farAlphaA, red, green, blue, nearAlpha);
@@ -478,8 +547,13 @@ public final class BeamVisual {
     private static void twoSided(VertexConsumer out, Matrix4f pose, Vector3f nearA, Vector3f nearB, Vector3f farB,
             Vector3f farA, float nearAlphaA, float farAlphaB, float farAlphaA, float red, float green, float blue,
             float nearAlphaB) {
-        side(out, pose, nearA, nearB, farB, farA, nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, red, green, blue);
-        side(out, pose, nearB, nearA, farA, farB, nearAlphaB, nearAlphaA, farAlphaA, farAlphaB, red, green, blue);
+        // One face, two windings: whether it comes near the camera is the same for both
+        boolean close = nearCamera(pose, nearA, nearB, farB, farA);
+        side(out, pose, nearA, nearB, farB, farA, nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, red, green, blue, close);
+        if (oneWinding) {
+            return;
+        }
+        side(out, pose, nearB, nearA, farA, farB, nearAlphaB, nearAlphaA, farAlphaA, farAlphaB, red, green, blue, close);
     }
 
     /** 0 at night to 1 at a clear noon, in the player's world; rain and storms darken it. */
@@ -508,6 +582,7 @@ public final class BeamVisual {
     /** Draws what {@link #renderInWorld} queued at once, so none of it waits for the next frame. */
     public static void flush(MultiBufferSource.BufferSource buffers) {
         buffers.endBatch(BEAM);
+        buffers.endBatch(BEAM_OPEN);
         buffers.endBatch(GLOW);
         buffers.endBatch(EndPackBeam.BEAM);
         buffers.endBatch(EndPackBeam.GLOW);
@@ -529,16 +604,12 @@ public final class BeamVisual {
      */
     private static void side(VertexConsumer out, Matrix4f pose, Vector3f nearA, Vector3f nearB, Vector3f farB,
             Vector3f farA, float nearAlphaA, float nearAlphaB, float farAlphaB, float farAlphaA, float red,
-            float green, float blue) {
+            float green, float blue, boolean close) {
         // Render thread only: scratch vectors, so 50 beams make no garbage every frame
-        Vector3f normal = NORMAL.set(nearB).sub(nearA).cross(EDGE.set(farA).sub(nearA));
-        pose.transformDirection(normal);
-        if (normal.lengthSquared() > 1e-12f) {
-            normal.normalize();
-        }
+        Vector3f normal = faceNormal(pose, nearA, nearB, farA);
         int along = 1;
         int across = 1;
-        if (nearCamera(pose, normal, nearA, nearB, farB, farA)) {
+        if (close) {
             along = Mth.clamp(Mth.ceil(Math.max(nearA.distance(farA), nearB.distance(farB)) / NEAR_CELL), 1, MAX_NEAR_CELLS);
             across = Mth.clamp(Mth.ceil(Math.max(nearA.distance(nearB), farA.distance(farB)) / NEAR_CELL), 1, MAX_NEAR_CELLS);
         }
@@ -561,21 +632,45 @@ public final class BeamVisual {
     }
 
     /** True when some of the side comes within {@link #nearFadeEnd} of the camera, where its haze fades. */
-    private static boolean nearCamera(Matrix4f pose, Vector3f viewNormal, Vector3f nearA, Vector3f nearB, Vector3f farB,
-            Vector3f farA) {
-        // The camera sits at the origin of the space the pose leads to; a side whose plane is that far off is too
-        if (Math.abs(pose.transformPosition(VIEW.set(nearA)).dot(viewNormal)) >= nearFadeEnd) {
+    private static boolean nearCamera(Matrix4f pose, Vector3f nearA, Vector3f nearB, Vector3f farB, Vector3f farA) {
+        float limit = nearFadeEnd + NEAR_CELL;
+        // The camera sits at the origin of the space the pose leads to. The side lies within the sphere round its corners'
+        // middle that holds all four: if even that sphere's nearest point is that far off, so is every point sampled below.
+        // Most sides end here; from high over many beams the plane test below let most through, and the samples cost
+        // nearly all of the beams' time (Dec 7, a hundred Floodlights)
+        Vector3f middle = VIEW.set(nearA).add(nearB).add(farB).add(farA).mul(0.25f);
+        float radius = (float) Math.sqrt(Math.max(Math.max(middle.distanceSquared(nearA), middle.distanceSquared(nearB)),
+                Math.max(middle.distanceSquared(farB), middle.distanceSquared(farA))));
+        // Scaled by the pose's largest stretch, for a Ponder scene's
+        Vector3f scale = pose.getScale(EDGE);
+        radius *= Math.max(scale.x, Math.max(scale.y, scale.z));
+        if (pose.transformPosition(middle).length() - radius >= limit) {
+            return false;
+        }
+        // A side whose plane is that far off is too
+        Vector3f normal = faceNormal(pose, nearA, nearB, farA);
+        if (Math.abs(pose.transformPosition(VIEW.set(nearA)).dot(normal)) >= nearFadeEnd) {
             return false;
         }
         for (int i = 0; i <= NEAR_SAMPLES; i++) {
             for (int j = 0; j <= NEAR_SAMPLES; j++) {
                 point(VIEW, nearA, nearB, farB, farA, (float) i / NEAR_SAMPLES, (float) j / NEAR_SAMPLES);
-                if (pose.transformPosition(VIEW).length() < nearFadeEnd + NEAR_CELL) {
+                if (pose.transformPosition(VIEW).length() < limit) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /** The side's unit normal as the camera sees it, in a scratch vector. */
+    private static Vector3f faceNormal(Matrix4f pose, Vector3f nearA, Vector3f nearB, Vector3f farA) {
+        Vector3f normal = NORMAL.set(nearB).sub(nearA).cross(EDGE.set(farA).sub(nearA));
+        pose.transformDirection(normal);
+        if (normal.lengthSquared() > 1e-12f) {
+            normal.normalize();
+        }
+        return normal;
     }
 
     /** The point {@code s} of the way from the lens end to the far end and {@code t} of the way from A to B. */

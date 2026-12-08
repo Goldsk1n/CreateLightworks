@@ -5,6 +5,7 @@ import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
+import com.goldskinmc.lightworks.render.ViewFrustum;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
 import com.goldskinmc.lightworks.render.Partials;
@@ -36,11 +37,16 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         boolean inContraption = light.getLevel() instanceof VirtualRenderWorld;
         float lit = inContraption ? -1 : light.beam().brightness() / 15f;
         Housing housing = light.getBlockState().getValue(Housing.PROPERTY);
-        if (light.getBlockState().getValue(DirectionalLightBlock.ON_HEAD)) {
-            renderBase(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], packedLight);
+        long bodyStart = Timer.start();
+        // Asked to be drawn off-screen for its beam: the lamp itself only while its block is in view
+        if (ViewFrustum.mayShowBlock(light.getLevel(), poseStack.last().pose())) {
+            if (light.getBlockState().getValue(DirectionalLightBlock.ON_HEAD)) {
+                renderBase(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], packedLight);
+            }
+            renderHead(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], aim[1],
+                    light.lightState().rgb(light.lightType()), lit, light.lensSlide(partialTick), packedLight);
         }
-        renderHead(poseStack, buffers, light.lightType(), housing, light.mountFacing(), aim[0], aim[1],
-                light.lightState().rgb(light.lightType()), lit, light.lensSlide(partialTick), packedLight);
+        Timer.LIGHT_BODY.stop(bodyStart);
         if (inContraption) {
             return;
         }

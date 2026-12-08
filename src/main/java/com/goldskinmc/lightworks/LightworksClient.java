@@ -28,6 +28,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class LightworksClient {
     public LightworksClient(IEventBus modBus, ModContainer container) {
         modBus.addListener(Partials::register);
+        modBus.addListener(Partials::onBaked);
         modBus.addListener(EdgeLightColours::register);
         modBus.addListener(LampItemColours::register);
         modBus.addListener(LampItemColours::registerProperties);

@@ -19,8 +19,10 @@ public enum Timer {
     TINT,
     /** The part of that spent on the mix of dyed lights' colours. */
     TINT_MIX,
-    /** Searchlight, Floodlight and Headlight renderers in the world, once a frame each unless something skips them. */
-    LIGHT_RENDER;
+    /** Searchlight, Floodlight and Headlight renderers in the world: their visible beams, once a frame each. */
+    LIGHT_RENDER,
+    /** The same renderers' moving parts (yoke, head, lens), once a frame each. */
+    LIGHT_BODY;
 
     private final LongAdder nanos = new LongAdder();
     private final LongAdder calls = new LongAdder();

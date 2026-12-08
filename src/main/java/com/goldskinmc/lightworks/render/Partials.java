@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.Lightworks;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -30,6 +31,11 @@ public final class Partials {
             "focusing_lens/headlight_ring", "focusing_lens/headlight_glass", "focusing_lens/headlight_glass_core",
     };
     private static final Map<String, ModelResourceLocation> MODELS = new LinkedHashMap<>();
+    /**
+     * Each part's baked model once looked up, forgotten when models are baked again: the model manager's own map is large
+     * and slow to search, and every light looks up three or four parts a frame (Dec 7, a hundred Floodlights).
+     */
+    private static final Map<String, BakedModel> BAKED = new ConcurrentHashMap<>();
 
     /** Parts that carry brass, drawn again in each housing's metal ({@link Housing#part}). */
     private static final String[] HOUSED = {
@@ -58,13 +64,23 @@ public final class Partials {
         MODELS.values().forEach(event::register);
     }
 
+    public static void onBaked(ModelEvent.BakingCompleted event) {
+        BAKED.clear();
+    }
+
     /** The part {@code <block>/<part>}; it must be listed in {@link #PATHS}. */
     public static BakedModel get(String path) {
+        BakedModel model = BAKED.get(path);
+        if (model != null) {
+            return model;
+        }
         ModelResourceLocation location = MODELS.get(path);
         if (location == null) {
             throw new IllegalArgumentException("Unknown partial model " + path);
         }
-        return Minecraft.getInstance().getModelManager().getModel(location);
+        model = Minecraft.getInstance().getModelManager().getModel(location);
+        BAKED.put(path, model);
+        return model;
     }
 
     public static boolean has(String path) {

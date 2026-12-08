@@ -3,6 +3,7 @@ package com.goldskinmc.lightworks.content.beacon;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
+import com.goldskinmc.lightworks.render.ViewFrustum;
 import com.goldskinmc.lightworks.render.KineticParts;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
@@ -31,9 +32,12 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
         boolean inContraption = beacon.getLevel() instanceof VirtualRenderWorld;
         int rgb = beacon.lightState().rgb(beacon.lightType());
         float lit = inContraption ? -1 : beacon.beams()[0].beam().brightness() / 15f;
-        KineticParts.shaftHalf(beacon, beacon.facing().getOpposite(), poseStack, buffers, packedLight);
-        renderRotor(poseStack, buffers, beacon.getBlockState().getValue(Housing.PROPERTY), beacon.facing(),
-                beacon.angle(partialTick), rgb, lit, packedLight, true);
+        // Asked to be drawn off-screen for its beams: the beacon itself only while its block is in view
+        if (ViewFrustum.mayShowBlock(beacon.getLevel(), poseStack.last().pose())) {
+            KineticParts.shaftHalf(beacon, beacon.facing().getOpposite(), poseStack, buffers, packedLight);
+            renderRotor(poseStack, buffers, beacon.getBlockState().getValue(Housing.PROPERTY), beacon.facing(),
+                    beacon.angle(partialTick), rgb, lit, packedLight, true);
+        }
         if (inContraption) {
             return;
         }
