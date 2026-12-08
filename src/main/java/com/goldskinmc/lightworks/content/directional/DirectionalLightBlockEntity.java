@@ -168,6 +168,11 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         return lastShownSlide + (shownSlide - lastShownSlide) * partialTick;
     }
 
+    /** Client: true while a fitted lens glides to a new focus, so its drawing moves between ticks. */
+    public boolean lensGliding() {
+        return !Float.isNaN(shownSlide) && shownSlide != lastShownSlide;
+    }
+
     /** The beam's start for drawing: like {@link #lensDistance()}, with the lens's glass where it is drawn this frame. */
     public double renderLensDistance(float partialTick) {
         float slide = lensSlide(partialTick);

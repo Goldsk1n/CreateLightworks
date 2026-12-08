@@ -10,11 +10,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
+import dev.engine_room.flywheel.api.visual.TickableVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.lib.instance.FlatLit;
 import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import dev.engine_room.flywheel.lib.visual.AbstractBlockEntityVisual;
 import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
+import dev.engine_room.flywheel.lib.visual.SimpleTickableVisual;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -30,11 +32,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * every frame by {@link DirectionalLightRenderer} instead, a hundred lights in view cost 3.3 ms a frame (Dec 8). The
  * renderer still draws the beam, and draws the body itself wherever Flywheel does not (its backend off, Ponder).
  * <p>
+ * A still light is looked at once a tick ({@link #tick}: aim, colour, lit, housing, lens), and posed every frame only
+ * while it moves (a turning Pan-Tilt Head, a lens gliding to a new focus), however far off.
+ * <p>
  * The poses are the renderer's, built with {@link MountFrame}. In a contraption the lens is left out: the movement
  * behaviour draws it there, since only it knows whether the light is lit.
  */
 public class DirectionalLightVisual extends AbstractBlockEntityVisual<DirectionalLightBlockEntity>
-        implements SimpleDynamicVisual {
+        implements SimpleDynamicVisual, SimpleTickableVisual {
     private final boolean inContraption;
     private final PoseStack poseStack = new PoseStack();
     private final float[] colour = new float[3];
@@ -64,6 +69,14 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
     private float shownLit = Float.NaN;
     private int shownRgb = -1;
     private int blockLight;
+    /**
+     * For comparisons (self-test {@code load-far-heads}): moving lights take Flywheel's distance limit again, posed on
+     * fewer frames the farther they are, as on Dec 8 before this was changed.
+     */
+    public static volatile boolean limitFarUpdates;
+
+    /** Moving since the last tick: posed every frame in view. Set by {@link #tick}. */
+    private boolean moving;
 
     public DirectionalLightVisual(VisualizationContext context, DirectionalLightBlockEntity light, float partialTick) {
         super(context, light, partialTick);
@@ -118,11 +131,24 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
         }
     }
 
+    /**
+     * Once a tick: whether the light moves between ticks, and, while it does not, anything that changed on it since. A
+     * head that just stopped is posed here where it stopped.
+     */
+    @Override
+    public void tick(TickableVisual.Context context) {
+        moving = blockEntity.turnedByHead() || blockEntity.lensGliding();
+        if (!moving) {
+            show(1);
+        }
+    }
+
     @Override
     public void beginFrame(DynamicVisual.Context context) {
-        // Out of view, or far enough that Flywheel thins out updates this frame: as Create's own visuals do. Without it a
-        // hundred lights behind the camera cost more than the renderer they replace (Dec 8)
-        if (!isVisible(context.frustum()) || doDistanceLimitThisFrame(context)) {
+        // Every frame only while moving and in view (behind the camera a hundred lights cost more than the renderer they
+        // replace, Dec 8). Not Flywheel's distance limit, which Create's visuals take: past 45 blocks it posed a turning
+        // head on every 2nd frame, at 96 every 7th, while its beam, drawn by the renderer, moved every frame (far-sweep)
+        if (!moving || !isVisible(context.frustum()) || limitFarUpdates && doDistanceLimitThisFrame(context)) {
             return;
         }
         show(context.partialTick());
