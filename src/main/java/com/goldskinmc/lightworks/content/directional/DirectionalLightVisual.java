@@ -1,7 +1,10 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
+import com.goldskinmc.lightworks.debug.Timer;
+import com.goldskinmc.lightworks.light.DirtySections;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
 import com.goldskinmc.lightworks.render.PartVisuals;
@@ -33,7 +36,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * renderer still draws the beam, and draws the body itself wherever Flywheel does not (its backend off, Ponder).
  * <p>
  * A still light is looked at once a tick ({@link #tick}: aim, colour, lit, housing, lens), and posed every frame only
- * while it moves (a turning Pan-Tilt Head, a lens gliding to a new focus), however far off.
+ * while it moves (a turning Pan-Tilt Head, a lens gliding to a new focus), however far off. Flywheel relights a visual
+ * only when the light engine changes, which never hears of LambDynamicLights' or Sodium Dynamic Lights' light, so while
+ * one of them is on the light is read again each tick ({@link #followDynamicLight}); a body kept the light it had when
+ * a dynamic light passed (Dec 9, the tile comparison).
  * <p>
  * The poses are the renderer's, built with {@link MountFrame}. In a contraption the lens is left out: the movement
  * behaviour draws it there, since only it knows whether the light is lit.
@@ -137,6 +143,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
      */
     @Override
     public void tick(TickableVisual.Context context) {
+        followDynamicLight();
         moving = blockEntity.turnedByHead() || blockEntity.lensGliding();
         if (!moving) {
             show(1);
@@ -251,6 +258,30 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
     @Override
     public void updateLight(float partialTick) {
         blockLight = computePackedLight();
+        relightAll();
+    }
+
+    /**
+     * While a dynamic lights mod adds its light, the light at the block again when the mod marked the block's section for
+     * redrawing ({@link DirtySections}), the parts touched only when it changed.
+     * On a contraption the light where the block is in the world, handed over by {@link DirectionalLightMovement}:
+     * Flywheel lights a contraption's instances from the light engine, the brighter of that and their own light.
+     */
+    private void followDynamicLight() {
+        if (!DynamicLights.addsToLightColor()) {
+            return;
+        }
+        // Placed: only when the mod marked this section for redrawing, as it does round a light that moved or changed
+        if (!inContraption && !DirtySections.markedSinceLastTick(pos)) {
+            return;
+        }
+        long start = Timer.start();
+        int light = inContraption ? blockEntity.contraptionLight() : computePackedLight();
+        Timer.BODY_RELIGHT.stop(start);
+        if (light < 0 || light == blockLight) {
+            return;
+        }
+        blockLight = light;
         relightAll();
     }
 

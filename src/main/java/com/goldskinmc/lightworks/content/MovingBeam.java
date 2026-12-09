@@ -36,6 +36,8 @@ public final class MovingBeam implements BeamSource {
     private final Vec3 localDirection;
     /** Headlight: last seen moving the way the light points. Lit until the first motion says otherwise. */
     private boolean leading = true;
+    /** The world light last handed to the contraption copy's Flywheel body ({@code setContraptionLight}). */
+    private int bodyLight = -1;
     /** Pose at the last tick; Create clears the context's position when the contraption stops. */
     private BeamPose lastPose;
 
@@ -141,5 +143,13 @@ public final class MovingBeam implements BeamSource {
     public boolean isGone() {
         return context.contraption.entity == null || context.contraption.entity.isRemoved()
                 || context.contraption.entity.level() != context.world;
+    }
+
+    public int bodyLight() {
+        return bodyLight;
+    }
+
+    public void setBodyLight(int light) {
+        bodyLight = light;
     }
 }

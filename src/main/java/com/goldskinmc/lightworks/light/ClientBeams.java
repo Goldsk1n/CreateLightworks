@@ -66,6 +66,7 @@ public final class ClientBeams {
     @SubscribeEvent
     public static void onClientTickStart(ClientTickEvent.Pre event) {
         TickPhase.setClientTicking(true);
+        DirtySections.startTick();
     }
 
     @SubscribeEvent

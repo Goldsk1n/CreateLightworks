@@ -46,6 +46,21 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
     static final float ELEVATION = 0;
     private static final int RETRACE_INTERVAL_TICKS = 5;
 
+    /**
+     * On a contraption's copy: the world's light where the block is now, dynamic light included, handed over by the
+     * movement behaviour for the Flywheel body ({@code BodyLight}); -1 until then. Flywheel lights a contraption's
+     * instances from the light engine alone.
+     */
+    private volatile int contraptionLight = -1;
+
+    public int contraptionLight() {
+        return contraptionLight;
+    }
+
+    public void setContraptionLight(int light) {
+        contraptionLight = light;
+    }
+
     private final LightType type = LightType.ROTATING_BEACON;
     private final ConeFalloff shape = BeamTrace.capped(Objects.requireNonNull(type.beam()));
     private final LightState state = new LightState();

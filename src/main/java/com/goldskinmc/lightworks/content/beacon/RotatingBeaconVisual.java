@@ -1,6 +1,9 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.Housing;
+import com.goldskinmc.lightworks.debug.Timer;
+import com.goldskinmc.lightworks.light.DirtySections;
 import com.goldskinmc.lightworks.render.MountFrame;
 import com.goldskinmc.lightworks.render.PartRenderer;
 import com.goldskinmc.lightworks.render.PartVisuals;
@@ -28,7 +31,8 @@ import net.minecraft.core.Direction;
  * turning beacons drawn by the renderer cost 1.6 ms a frame (Dec 8, {@code load-bodies}).
  * <p>
  * Looked at once a tick ({@link #tick}); posed every frame only while the shaft turns. In a contraption the lenses are
- * left out: the movement behaviour draws them there, since only it knows whether the beacon is lit.
+ * left out: the movement behaviour draws them there, since only it knows whether the beacon is lit. While a dynamic
+ * lights mod is on, the light is read again each tick, as {@code DirectionalLightVisual} does, the shaft's too.
  */
 public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconBlockEntity>
         implements SimpleDynamicVisual, SimpleTickableVisual {
@@ -74,6 +78,7 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
 
     @Override
     public void tick(TickableVisual.Context context) {
+        followDynamicLight();
         moving = blockEntity.getSpeed() != 0;
         if (!moving) {
             show(1);
@@ -146,6 +151,25 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
     public void updateLight(float partialTick) {
         super.updateLight(partialTick);
         blockLight = computePackedLight();
+        relightAll();
+    }
+
+    /** See {@code DirectionalLightVisual.followDynamicLight}; on a contraption from {@link RotatingBeaconMovement}. */
+    private void followDynamicLight() {
+        if (!DynamicLights.addsToLightColor()) {
+            return;
+        }
+        if (!inContraption && !DirtySections.markedSinceLastTick(pos)) {
+            return;
+        }
+        long start = Timer.start();
+        int light = inContraption ? blockEntity.contraptionLight() : computePackedLight();
+        Timer.BODY_RELIGHT.stop(start);
+        if (light < 0 || light == blockLight) {
+            return;
+        }
+        blockLight = light;
+        rotatingModel.light(light).setChanged();
         relightAll();
     }
 

@@ -12,7 +12,7 @@
   shafts: kept on the graphics card and redrawn only when they turn or change. A hundred Floodlights seen from above:
   9.5 ms a frame instead of 15. Rotating Beacons and Pan-Tilt Heads too, their shafts turned by Create's own: fifty
   turning beacons took 1.7 ms a frame to draw, now too little to measure. A turning head is posed every frame however far off, so it never
-  falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. A big block change far from any light (an explosion, a contraption
+  falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. With LambDynamicLights or Sodium Dynamic Lights the bodies look at the light round them once a tick, since Flywheel alone never sees a dynamic light, on contraptions too. A big block change far from any light (an explosion, a contraption
   assembling) no longer makes every light in the world find its lit faces again at once.
 - A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
   dark and others hazed, depending on the order the game drew them in.

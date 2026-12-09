@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.beacon;
 
+import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
@@ -98,6 +99,12 @@ public class RotatingBeaconMovement implements MovementBehaviour {
         poseStack.last().pose().mul(matrices.getModel().last().pose());
         int worldLight = context.position == null ? 0
                 : LevelRenderer.getLightColor(context.world, BlockPos.containing(context.position));
+        if (worldLight != first.bodyLight() && DynamicLights.addsToLightColor()
+                && renderWorld.getBlockEntity(context.localPos) instanceof RotatingBeaconBlockEntity copy) {
+            // For the Flywheel body, which reads it once a tick: only when it changed
+            first.setBodyLight(worldLight);
+            copy.setContraptionLight(worldLight);
+        }
         RotatingBeaconRenderer.renderRotor(poseStack, buffer, Housing.DEFAULT, first.facing(), first.yaw(), first.rgb(),
                 first.beam().brightness() / 15f, worldLight, false);
         poseStack.popPose();

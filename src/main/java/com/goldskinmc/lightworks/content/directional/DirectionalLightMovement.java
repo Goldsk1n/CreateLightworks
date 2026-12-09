@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.MovingBeam;
@@ -99,6 +100,12 @@ public class DirectionalLightMovement implements MovementBehaviour {
             poseStack.last().pose().mul(matrices.getModel().last().pose());
             int worldLight = context.position == null ? 0
                     : LevelRenderer.getLightColor(context.world, BlockPos.containing(context.position));
+            if (worldLight != light.bodyLight() && DynamicLights.addsToLightColor()
+                    && renderWorld.getBlockEntity(context.localPos) instanceof DirectionalLightBlockEntity copy) {
+                // For the Flywheel body, which reads it once a tick: only when it changed
+                light.setBodyLight(worldLight);
+                copy.setContraptionLight(worldLight);
+            }
             DirectionalLightRenderer.renderLens(poseStack, buffer, light.type(), light.facing(), light.yaw(),
                     light.elevation(), light.rgb(), light.beam().brightness() / 15f, light.lensSlide(), worldLight);
             poseStack.popPose();

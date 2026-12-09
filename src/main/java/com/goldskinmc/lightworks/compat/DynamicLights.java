@@ -64,6 +64,23 @@ public final class DynamicLights {
         return usesClientBlocks;
     }
 
+    private static Boolean ldlLoaded;
+    private static Boolean sdlLoaded;
+
+    /**
+     * Whether LambDynamicLights or Sodium Dynamic Lights is adding its light to {@code LevelRenderer.getLightColor}
+     * now. That light never goes through the light engine, so Flywheel, which relights a visual only on light engine
+     * updates, never hears of it: our Flywheel bodies read it again once a tick while this is true. Cheap enough to ask
+     * every tick for every visual (the mod list is looked at once).
+     */
+    public static boolean addsToLightColor() {
+        if (ldlLoaded == null) {
+            ldlLoaded = ldl();
+            sdlLoaded = sdl();
+        }
+        return ldlLoaded || sdlLoaded && SdlSpots.enabled();
+    }
+
     private static boolean ldl() {
         return ModList.get().isLoaded(LDL_RUNTIME_MOD_ID);
     }

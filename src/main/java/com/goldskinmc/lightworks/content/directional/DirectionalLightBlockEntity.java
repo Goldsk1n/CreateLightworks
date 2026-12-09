@@ -84,6 +84,21 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private int tracedTint = -1;
     private boolean tracedMoving;
     private boolean retraceDue = true;
+    /**
+     * On a contraption's copy: the world's light where the block is now, dynamic light included, handed over by the
+     * movement behaviour for the Flywheel body ({@code BodyLight}); -1 until then. Flywheel lights a contraption's
+     * instances from the light engine alone.
+     */
+    private volatile int contraptionLight = -1;
+
+    public int contraptionLight() {
+        return contraptionLight;
+    }
+
+    public void setContraptionLight(int light) {
+        contraptionLight = light;
+    }
+
     /** Times the beam was traced ({@link #traceCount}), and the lens distance it was last traced from. */
     private int traces;
     private double tracedLensDistance = Double.NaN;

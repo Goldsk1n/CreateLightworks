@@ -22,7 +22,11 @@ public enum Timer {
     /** Searchlight, Floodlight and Headlight renderers in the world: their visible beams, once a frame each. */
     LIGHT_RENDER,
     /** Lights' bodies drawn by their renderers (head, yoke, rotor, turntable, lenses), once a frame each. */
-    LIGHT_BODY;
+    LIGHT_BODY,
+    /** Flywheel bodies reading the light at their block again under a dynamic lights mod, once a tick at most each. */
+    BODY_RELIGHT,
+    /** Sections the game was told to redraw ({@code DirtySections}); the time is only the bookkeeping. */
+    SECTIONS_MARKED;
 
     private final LongAdder nanos = new LongAdder();
     private final LongAdder calls = new LongAdder();
