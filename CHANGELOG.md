@@ -2,29 +2,6 @@
 
 ## Unreleased
 
-- Better performance with many lights. Beams and lamps wholly out of view are no longer drawn each frame (with Sodium,
-  every one in range was, also looking away), beams are built with half the vertices and a much cheaper check for haze
-  near the camera, and lights find their part models faster. With a hundred Floodlights in view a frame took 13.9 ms
-  instead of 16.7; looking away from them under Sodium, 7.7 ms instead of 14.3. Fixed lights now do their periodic
-  re-trace and surface search on ticks of their own rather than all on the same tick: 50 Floodlights placed together
-  made one server tick in forty take 36 ms, now 2.5 ms at worst. The bodies of Searchlights, Floodlights and Headlights
-  (head, yoke, lens, a fitted Focusing Lens) are now drawn by Flywheel, which ships with Create, as Create draws its
-  shafts: kept on the graphics card and redrawn only when they turn or change. A hundred Floodlights seen from above:
-  9.5 ms a frame instead of 15. Rotating Beacons and Pan-Tilt Heads too, their shafts turned by Create's own: fifty
-  turning beacons took 1.7 ms a frame to draw, now too little to measure. A turning head is posed every frame however far off, so it never
-  falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder) they are drawn as before. With LambDynamicLights or Sodium Dynamic Lights the bodies look at the light round them once a tick, since Flywheel alone never sees a dynamic light, on contraptions too. A big block change far from any light (an explosion, a contraption
-  assembling) no longer makes every light in the world find its lit faces again at once.
-- A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
-  dark and others hazed, depending on the order the game drew them in.
-- Client config `beamViewDistance`: how far off, in blocks, visible beams of placed lights are drawn (32 to 512,
-  default 128, where they stopped before too). Beams of lights on contraptions and trains and of carried lamps keep no
-  limit at the default or above, as before; set lower, it limits them too. Lights past your render distance are not
-  loaded and draw nothing anyway.
-- Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
-  GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
-  visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with
-  LambDynamicLights or Sodium Dynamic Lights installed, whose light such packs leave out: under those packs they light
-  through invisible light blocks of their own instead (client config `shaderPacksWithLightBlockLight`, Bliss by default).
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight or Headlight with a right-click, it narrows
   or widens the beam on a Focus box on the lens itself, from 0.4 to 1.6 times the light's own width, and the lens slides
   out as the beam narrows. Narrower beams keep full light further (a Searchlight 25 blocks at its widest, 43 at its
@@ -34,17 +11,11 @@
   the lens off before a housing; a broken light drops it. Contraptions, trains and Sable vehicles keep the focus, the
   Clipboard copies it onto lights that have a lens, and Engineer's Goggles show the focus and reach. A Ponder scene
   shows it all.
-- Server config `maxBeamRange` now defaults to 64 blocks (was 48), and a beam cut short by it fades out toward the
-  limit, light, spot and visible beam alike, instead of stopping at full strength. A world whose config file still has
-  the old default, 48, is moved to 64 once when it is first loaded with this version; any other value it has is kept,
-  and so is 48 set again afterwards. Lights without a lens shine exactly as before.
-- The licence changes from MIT to PolyForm Shield 1.0.0 from this version on: modpacks, servers, add-ons and
-  compatibility code stay allowed, while using the code in a competing mod, a re-upload or an unofficial port is not.
-  Versions up to 1.2.0 stay under MIT. See the README for a plain summary.
-- Lights no longer melt snow and ice (asked for on GitHub): the light of Searchlights, Floodlights, Headlights,
-  Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
-  freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New
-  server config `lightsMeltSnow` (off by default) gives back the old behaviour.
+- With Create: Radars installed, a Pan-Tilt Head follows what a radar sees (asked for on Discord): select a radar
+  network's Network Filterer with Radars' Data Link, then click the head, and the light on top turns toward the contact
+  the network has selected. It needs rotation like any Create machine: the faster its shaft turns, the faster it follows,
+  and without rotation it stays still. With nothing selected it goes back to its sweep and redstone tilt. Engineer's
+  Goggles show whether it is following; sneak + Wrench unlinks it. Works on Sable vehicles too.
 - Lights can be placed in water and keep it (asked for on Discord): Searchlights, Floodlights, Headlights, Pan-Tilt
   Heads, Rotating Beacons, Warning, Tail and Brake Lights, Edge Lights and Beam Sensors are now waterloggable. Placed
   underwater they no longer leave a dry block round them, which shader packs showed as a clear window through the
@@ -55,15 +26,52 @@
 - Copycats+ copycats now take the lit square and dye colour of beams and lamps (asked for on Discord), as Create's
   own copycat panels and steps do: blocks, slabs, layers, boards, beams, slices, bytes, half panels, panes, vertical
   steps and stairs, and slopes, vertical slopes and slope layers, painted smoothly along the slant.
-- With Create: Radars installed, a Pan-Tilt Head follows what a radar sees (asked for on Discord): select a radar
-  network's Network Filterer with Radars' Data Link, then click the head, and the light on top turns toward the contact
-  the network has selected. It needs rotation like any Create machine: the faster its shaft turns, the faster it follows,
-  and without rotation it stays still. With nothing selected it goes back to its sweep and redstone tilt. Engineer's
-  Goggles show whether it is following; sneak + Wrench unlinks it. Works on Sable vehicles too.
 - The lit square and dye colour now go on every block as it is drawn, not only on full blocks and a list of shapes:
   flowers, grass and crops on their own leaves and petals, leaves on their leaves only, glass on its frame, and
   cobwebs, fence gates, cauldrons, hoppers, anvils, lanterns, pots and blocks from other mods on their real shape.
   Under shader packs and with Create: Atmospherics, which sway leaves and plants, those two stay unpainted as before.
+- Lights no longer melt snow and ice (asked for on GitHub): the light of Searchlights, Floodlights, Headlights,
+  Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
+  freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New
+  server config `lightsMeltSnow` (off by default) gives back the old behaviour.
+- Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
+  GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
+  visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with
+  LambDynamicLights or Sodium Dynamic Lights installed, whose light such packs leave out: under those packs they light
+  through invisible light blocks of their own instead (client config `shaderPacksWithLightBlockLight`, Bliss by default).
+- A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
+  dark and others hazed, depending on the order the game drew them in.
+- Client config `beamViewDistance`: how far off, in blocks, visible beams of placed lights are drawn (32 to 512,
+  default 128, where they stopped before too). Beams of lights on contraptions and trains and of carried lamps keep no
+  limit at the default or above, as before; set lower, it limits them too. Lights past your render distance are not
+  loaded and draw nothing anyway.
+- Server config `maxBeamRange` now defaults to 64 blocks (was 48), and a beam cut short by it fades out toward the
+  limit, light, spot and visible beam alike, instead of stopping at full strength. A world whose config file still has
+  the old default, 48, is moved to 64 once when it is first loaded with this version; any other value it has is kept,
+  and so is 48 set again afterwards. Lights without a lens shine exactly as before.
+- Better performance with many lights. Beams and lamps wholly out of view are no longer drawn each frame (with Sodium,
+  every one in range was, also looking away), beams are built with half the vertices and a much cheaper check for haze
+  near the camera, and lights find their part models faster. With a hundred Floodlights in view a frame took 13.9 ms
+  instead of 16.7; looking away from them under Sodium, 7.7 ms instead of 14.3.
+- The bodies of Searchlights, Floodlights, Headlights (head, yoke, lens, a fitted Focusing Lens), Rotating Beacons and
+  Pan-Tilt Heads are now drawn by Flywheel, which ships with Create, as Create draws its shafts: kept on the graphics
+  card and redrawn only when they turn or change. A hundred Floodlights seen from above: 9.5 ms a frame instead of 15;
+  fifty turning beacons took 1.7 ms a frame to draw, now too little to measure. A turning head is posed every frame
+  however far off, so it never falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder)
+  they are drawn as before.
+- Fixed lights now do their periodic re-trace and surface search on ticks of their own rather than all on the same
+  tick: 50 Floodlights placed together made one server tick in forty take 36 ms, now 2.5 ms at worst. A big block change
+  far from any light (an explosion, a contraption assembling) no longer makes every light in the world find its lit
+  faces again at once.
+- The licence changes from MIT to PolyForm Shield 1.0.0 from this version on: modpacks, servers, add-ons and
+  compatibility code stay allowed, while using the code in a competing mod, a re-upload or an unofficial port is not.
+  Versions up to 1.2.0 stay under MIT. See the README for a plain summary.
+
+### Known issues
+
+- A Pan-Tilt Head on a contraption, train or piston takes only the world's light, not a dynamic light from
+  LambDynamicLights or Sodium Dynamic Lights passing by, as Create's own machines on contraptions do. The light on top
+  of it is not affected.
 
 ## 1.2.0 (2026-12-04)
 
