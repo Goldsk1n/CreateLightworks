@@ -6,6 +6,7 @@ import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.lib.instance.InstanceTypes;
 import dev.engine_room.flywheel.lib.instance.TransformedInstance;
+import dev.engine_room.flywheel.lib.material.LightShaders;
 import dev.engine_room.flywheel.lib.material.Materials;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import dev.engine_room.flywheel.lib.model.baked.BakedModelBuilder;
@@ -24,10 +25,19 @@ public final class PartVisuals {
      */
     private static final Material SHADED_BODY = new SimpleMaterial.Builder(Materials.CUTOUT_BLOCK)
             .cardinalLightingMode(CardinalLightingMode.CHUNK)
+            .light(LightShaders.FLAT)
+            .build();
+    /**
+     * Faces left unshaded. Both take the light of a contraption's surroundings flat, as the renderer did, not smooth
+     * with ambient occlusion, Flywheel's default there, which drew a Searchlight on a piston's bezel about an eighth
+     * darker than the renderer (Dec 9, {@code piston-1-back}). Off a contraption the two are alike.
+     */
+    private static final Material UNSHADED_BODY = new SimpleMaterial.Builder(Materials.CUTOUT_UNSHADED_BLOCK)
+            .light(LightShaders.FLAT)
             .build();
     private static final RendererReloadCache<String, Model> BODIES = new RendererReloadCache<>(path ->
             new BakedModelBuilder(Partials.get(path))
-                    .materialFunc((renderType, shaded) -> shaded ? SHADED_BODY : Materials.CUTOUT_UNSHADED_BLOCK)
+                    .materialFunc((renderType, shaded) -> shaded ? SHADED_BODY : UNSHADED_BODY)
                     .build());
     private static final RendererReloadCache<String, Model> LENSES = new RendererReloadCache<>(path ->
             lensModel(path, Materials.CUTOUT_UNSHADED_BLOCK));
