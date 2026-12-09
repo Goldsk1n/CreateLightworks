@@ -133,6 +133,7 @@ public final class LightworksLang {
         add("lightworks.configuration.powerSignalLamp", "Warning, Tail and Brake Light power (FE a tick)");
         add("lightworks.configuration.beamVisual", "Visible beam");
         add("lightworks.configuration.beamVisualWithShaders", "Visible beam with shaders");
+        add("lightworks.configuration.beamViewDistance", "Beam view distance (blocks)");
         add("lightworks.configuration.shaderPacksWithoutBeams", "Shader packs without visible beams");
         add("lightworks.configuration.beamsAfterShaderPack", "Beams after the shader pack");
         add("lightworks.configuration.shaderPacksWithParticleBeams", "Shader packs with particle-style beams");

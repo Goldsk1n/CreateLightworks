@@ -2,6 +2,7 @@ package com.goldskinmc.lightworks.content;
 
 import com.goldskinmc.lightworks.content.carried.CarriedBeam;
 import com.goldskinmc.lightworks.Lightworks;
+import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.host.BeamPose;
 import com.goldskinmc.lightworks.light.BeamSource;
 import com.goldskinmc.lightworks.light.BeamVisual;
@@ -37,16 +38,25 @@ public final class MovingBeamPass {
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean drew = false;
+        // No limit unless the player lowered beamViewDistance; measured to the lamp
+        double reach = LightworksClientConfig.movingBeamViewDistance();
+        double reachSquared = reach * reach;
         for (BeamSource source : ClientBeams.snapshot()) {
             if (source instanceof MovingBeam moving && moving.level() == mc.level && !moving.isGone()
                     && moving.beam().length() > 0) {
                 BeamPose pose = moving.renderBeam(partialTick);
+                if (pose.origin().distanceToSqr(camera) > reachSquared) {
+                    continue;
+                }
                 BeamVisual.renderInWorld(poseStack, buffers, camera, pose.origin(), pose.direction(), moving.beam(),
                         moving.rgb());
                 drew = true;
             } else if (source instanceof CarriedBeam carried && carried.level() == mc.level && !carried.isGone()
                     && carried.beam().length() > 0 && carried.showsBeam()) {
                 BeamPose pose = carried.renderBeam(partialTick);
+                if (pose.origin().distanceToSqr(camera) > reachSquared) {
+                    continue;
+                }
                 BeamVisual.renderInWorld(poseStack, buffers, camera, pose.origin(), pose.direction(), carried.beam(),
                         carried.rgb());
                 drew = true;

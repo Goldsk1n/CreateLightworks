@@ -16,6 +16,10 @@
   assembling) no longer makes every light in the world find its lit faces again at once.
 - A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
   dark and others hazed, depending on the order the game drew them in.
+- Client config `beamViewDistance`: how far off, in blocks, visible beams of placed lights are drawn (32 to 512,
+  default 128, where they stopped before too). Beams of lights on contraptions and trains and of carried lamps keep no
+  limit at the default or above, as before; set lower, it limits them too. Lights past your render distance are not
+  loaded and draw nothing anyway.
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
   visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with

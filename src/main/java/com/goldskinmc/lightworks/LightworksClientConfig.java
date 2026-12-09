@@ -18,8 +18,11 @@ public final class LightworksClientConfig {
     }
 
     public static final ModConfigSpec SPEC;
+    /** Blocks; what Lightworks drew up to before the setting came (Dec 8, 2026). */
+    private static final int DEFAULT_BEAM_VIEW_DISTANCE = 128;
     private static final ModConfigSpec.EnumValue<BeamVisual> BEAM_VISUAL;
     private static final ModConfigSpec.EnumValue<BeamVisual> BEAM_VISUAL_WITH_SHADERS;
+    private static final ModConfigSpec.IntValue BEAM_VIEW_DISTANCE;
     private static final ModConfigSpec.BooleanValue BEAMS_AFTER_SHADER_PACK;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITHOUT_BEAMS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SHADER_PACKS_WITH_PARTICLE_BEAMS;
@@ -45,6 +48,13 @@ public final class LightworksClientConfig {
                 .comment("The same while an Iris shader pack draws the beams itself (beamsAfterShaderPack off).")
                 .translation("lightworks.configuration.beamVisualWithShaders")
                 .defineEnum("beamVisualWithShaders", BeamVisual.FAINT);
+        BEAM_VIEW_DISTANCE = builder
+                .comment("How far away, in blocks, visible beams of placed lights are drawn. Beams of lights on contraptions",
+                        "and trains and of carried lamps have no limit at 128 or more, and follow this only when it is lower.",
+                        "Lights in chunks past your render distance are not loaded and draw nothing, whatever this says.",
+                        "Each beam drawn costs a little time a frame.")
+                .translation("lightworks.configuration.beamViewDistance")
+                .defineInRange("beamViewDistance", DEFAULT_BEAM_VIEW_DISTANCE, 32, 512);
         BEAMS_AFTER_SHADER_PACK = builder
                 .comment("Under an Iris shader pack, draw visible beams, lens glows and coloured light after the pack has",
                         "finished the picture, as without a pack: they look alike in every pack and keep their colour.",
@@ -200,6 +210,20 @@ public final class LightworksClientConfig {
             }
         }
         return false;
+    }
+
+    /** How far from the camera, in blocks, visible beams are drawn ({@code beamViewDistance}). */
+    public static int beamViewDistance() {
+        return SPEC.isLoaded() ? BEAM_VIEW_DISTANCE.get() : DEFAULT_BEAM_VIEW_DISTANCE;
+    }
+
+    /**
+     * How far from the camera, in blocks, beams of lights on contraptions and trains and of carried lamps are drawn:
+     * no limit, as before the setting came, unless {@code beamViewDistance} is lowered below its default.
+     */
+    public static double movingBeamViewDistance() {
+        int distance = beamViewDistance();
+        return distance < DEFAULT_BEAM_VIEW_DISTANCE ? distance : Double.POSITIVE_INFINITY;
     }
 
     public static boolean beamsAfterShaderPack() {

@@ -1,5 +1,6 @@
 package com.goldskinmc.lightworks.content.directional;
 
+import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.debug.Timer;
@@ -160,8 +161,9 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
                 .inflate(range * 0.2);
     }
 
+    /** Minecraft and Sodium skip the renderer, beams and all, farther off: client config {@code beamViewDistance}. */
     @Override
     public int getViewDistance() {
-        return 128;
+        return LightworksClientConfig.beamViewDistance();
     }
 }

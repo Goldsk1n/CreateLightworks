@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks.content.beacon;
 
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.light.BeamTrace;
@@ -88,8 +89,9 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
         return new AABB(centre, centre).inflate(BeamTrace.range(beacon.beams()[0].beam().shape()));
     }
 
+    /** Minecraft and Sodium skip the renderer, beams and all, farther off: client config {@code beamViewDistance}. */
     @Override
     public int getViewDistance() {
-        return 128;
+        return LightworksClientConfig.beamViewDistance();
     }
 }

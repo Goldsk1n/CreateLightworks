@@ -117,6 +117,7 @@
   "lightworks.aim.pan": "Pan",
   "lightworks.aim.tilt": "Tilt",
   "lightworks.clipboard.needs_dye": "Needs %s to paste the colour",
+  "lightworks.configuration.beamViewDistance": "Beam view distance (blocks)",
   "lightworks.configuration.beamVisual": "Visible beam",
   "lightworks.configuration.beamVisualWithShaders": "Visible beam with shaders",
   "lightworks.configuration.beamsAfterShaderPack": "Beams after the shader pack",
