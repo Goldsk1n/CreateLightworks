@@ -46,6 +46,11 @@ public final class BeamVisual {
     private static final Vector3f NORMAL = new Vector3f();
     private static final Vector3f EDGE = new Vector3f();
     private static final Vector3f VIEW = new Vector3f();
+    private static final Vector3f OTHER_NORMAL = new Vector3f();
+    private static final Vector3f EYE_A = new Vector3f();
+    private static final Vector3f EYE_B = new Vector3f();
+    private static final Vector3f EYE_C = new Vector3f();
+    private static final Vector3f EYE_D = new Vector3f();
     /**
      * How far (blocks) a side runs past where its ray stopped on a block. The part inside the block is hidden by the
      * depth test, so the block's own face cuts the beam: a crisp edge along every step and corner, where a side that
@@ -115,8 +120,9 @@ public final class BeamVisual {
                     .setCullState(RenderStateShard.CULL)
                     .createCompositeState(false));
     /**
-     * The same without culling, each face drawn once: half the vertices of drawing both windings, the same picture, since
-     * culling showed one winding of each face from any side. Only without a shader pack, which may cull on its own.
+     * The same without culling, each face drawn once: about half the vertices of drawing both windings. {@link #side}
+     * picks what culling would have shown, triangle by triangle, each winding with its own normal, so the picture stays
+     * the same also where a side is not flat. Only without a shader pack, which may cull on its own.
      */
     private static final RenderType BEAM_OPEN = RenderType.create("lightworks_beam_open",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
@@ -638,6 +644,12 @@ public final class BeamVisual {
             float green, float blue, boolean close) {
         // Render thread only: scratch vectors, so 50 beams make no garbage every frame
         Vector3f normal = faceNormal(pose, nearA, nearB, farA);
+        // The other winding's, from its own first corner as when both were drawn: a side that is not flat has another
+        // normal there, and the edge-on fade follows it
+        Vector3f otherNormal = oneWinding ? OTHER_NORMAL.set(faceNormal(pose, nearB, nearA, farB)) : null;
+        if (oneWinding) {
+            faceNormal(pose, nearA, nearB, farA);
+        }
         int along = 1;
         int across = 1;
         if (close) {
@@ -650,16 +662,78 @@ public final class BeamVisual {
             for (int j = 0; j < across; j++) {
                 float t0 = (float) j / across;
                 float t1 = (float) (j + 1) / across;
-                vertex(out, pose, point(CELL_A, nearA, nearB, farB, farA, s0, t0), normal,
-                        blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s0, t0), red, green, blue);
-                vertex(out, pose, point(CELL_B, nearA, nearB, farB, farA, s0, t1), normal,
-                        blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s0, t1), red, green, blue);
-                vertex(out, pose, point(CELL_C, nearA, nearB, farB, farA, s1, t1), normal,
-                        blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s1, t1), red, green, blue);
-                vertex(out, pose, point(CELL_D, nearA, nearB, farB, farA, s1, t0), normal,
-                        blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s1, t0), red, green, blue);
+                point(CELL_A, nearA, nearB, farB, farA, s0, t0);
+                point(CELL_B, nearA, nearB, farB, farA, s0, t1);
+                point(CELL_C, nearA, nearB, farB, farA, s1, t1);
+                point(CELL_D, nearA, nearB, farB, farA, s1, t0);
+                float alphaA = blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s0, t0);
+                float alphaB = blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s0, t1);
+                float alphaC = blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s1, t1);
+                float alphaD = blend(nearAlphaA, nearAlphaB, farAlphaB, farAlphaA, s1, t0);
+                if (!oneWinding) {
+                    quad(out, pose, normal, CELL_A, alphaA, CELL_B, alphaB, CELL_C, alphaC, CELL_D, alphaD, red, green, blue);
+                    continue;
+                }
+                // Drawn once, without culling, as culling showed both windings: each quad is two triangles, a b c and
+                // c d a, the other winding b a d and d c b, and culling kept those that face the camera, each winding
+                // with its own normal. A side whose rays end at different lengths is not flat: its windings split it
+                // along different diagonals and fade it edge-on by different normals, and drawing one winding always
+                // left hard wedges where a beam grazed the ground (Dec 8)
+                pose.transformPosition(EYE_A.set(CELL_A));
+                pose.transformPosition(EYE_B.set(CELL_B));
+                pose.transformPosition(EYE_C.set(CELL_C));
+                pose.transformPosition(EYE_D.set(CELL_D));
+                boolean abc = frontFacing(EYE_A, EYE_B, EYE_C);
+                boolean cda = frontFacing(EYE_C, EYE_D, EYE_A);
+                boolean bad = frontFacing(EYE_B, EYE_A, EYE_D);
+                boolean dcb = frontFacing(EYE_D, EYE_C, EYE_B);
+                if (abc && cda && !bad && !dcb) {
+                    quad(out, pose, normal, CELL_A, alphaA, CELL_B, alphaB, CELL_C, alphaC, CELL_D, alphaD, red, green, blue);
+                } else if (bad && dcb && !abc && !cda) {
+                    quad(out, pose, otherNormal, CELL_B, alphaB, CELL_A, alphaA, CELL_D, alphaD, CELL_C, alphaC, red, green, blue);
+                } else {
+                    // Folded and seen near its fold: each triangle that faces the camera, as a quad with a repeated corner
+                    if (abc) {
+                        quad(out, pose, normal, CELL_A, alphaA, CELL_B, alphaB, CELL_C, alphaC, CELL_C, alphaC, red, green, blue);
+                    }
+                    if (cda) {
+                        quad(out, pose, normal, CELL_C, alphaC, CELL_D, alphaD, CELL_A, alphaA, CELL_A, alphaA, red, green, blue);
+                    }
+                    if (bad) {
+                        quad(out, pose, otherNormal, CELL_B, alphaB, CELL_A, alphaA, CELL_D, alphaD, CELL_D, alphaD, red, green, blue);
+                    }
+                    if (dcb) {
+                        quad(out, pose, otherNormal, CELL_D, alphaD, CELL_C, alphaC, CELL_B, alphaB, CELL_B, alphaB, red, green, blue);
+                    }
+                }
             }
         }
+    }
+
+    private static void quad(VertexConsumer out, Matrix4f pose, Vector3f normal, Vector3f a, float alphaA, Vector3f b,
+            float alphaB, Vector3f c, float alphaC, Vector3f d, float alphaD, float red, float green, float blue) {
+        vertex(out, pose, a, normal, alphaA, red, green, blue);
+        vertex(out, pose, b, normal, alphaB, red, green, blue);
+        vertex(out, pose, c, normal, alphaC, red, green, blue);
+        vertex(out, pose, d, normal, alphaD, red, green, blue);
+    }
+
+    /**
+     * Whether the triangle a, b, c (relative to the camera) faces the camera, as culling judges it: its normal by the
+     * right hand points back toward the camera at the origin. Turning that space changes no dot product, so the pose's
+     * missing camera turn does not matter. A triangle with no area faces nowhere, as culling draws nothing of it.
+     */
+    private static boolean frontFacing(Vector3f a, Vector3f b, Vector3f c) {
+        float abx = b.x - a.x;
+        float aby = b.y - a.y;
+        float abz = b.z - a.z;
+        float acx = c.x - a.x;
+        float acy = c.y - a.y;
+        float acz = c.z - a.z;
+        float nx = aby * acz - abz * acy;
+        float ny = abz * acx - abx * acz;
+        float nz = abx * acy - aby * acx;
+        return nx * a.x + ny * a.y + nz * a.z < 0;
     }
 
     /** True when some of the side comes within {@link #nearFadeEnd} of the camera, where its haze fades. */
