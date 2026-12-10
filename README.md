@@ -68,7 +68,7 @@ Requires JDK 21.
 
 ## Licence
 
-[PolyForm Shield 1.0.0](LICENSE) from the next release on, with additional permissions for modpacks, servers, add-ons
+[PolyForm Shield 1.0.0](LICENSE) from 1.3.0 on, with additional permissions for modpacks, servers, add-ons
 and compatibility code at the top of the licence file. In plain words:
 
 - **Allowed:** playing with it, putting it in public or private modpacks, running it on servers, writing add-ons and
