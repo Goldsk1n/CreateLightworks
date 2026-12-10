@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight or Headlight with a right-click, it narrows
   or widens the beam on a Focus box on the lens itself, from 0.4 to 1.6 times the light's own width, and the lens slides
@@ -23,49 +23,56 @@
 - Create's Cardboard Helmet takes a headlamp (asked for on Discord), crafted with a Flashlight as the goggles and diving
   helmets are; it sits on the helmet's brow. Crouching in the full cardboard set, when Create hides the player as a
   box, the lamp moves to the box's front and the beam shines from there.
+- The lit square and dye colour now go on every block as it is drawn, not only on full blocks and a list of shapes:
+  flowers, grass and crops on their own leaves and petals, leaves on their leaves only, glass on its frame, and
+  cobwebs, fence gates, cauldrons, hoppers, anvils, lanterns, pots, our own lamps and blocks from other mods on their
+  real shape. Under shader packs and with Create: Atmospherics, which sway leaves and plants, those two stay unpainted
+  as before.
 - Copycats+ copycats now take the lit square and dye colour of beams and lamps (asked for on Discord), as Create's
   own copycat panels and steps do: blocks, slabs, layers, boards, beams, slices, bytes, half panels, panes, vertical
   steps and stairs, and slopes, vertical slopes and slope layers, painted smoothly along the slant.
-- The lit square and dye colour now go on every block as it is drawn, not only on full blocks and a list of shapes:
-  flowers, grass and crops on their own leaves and petals, leaves on their leaves only, glass on its frame, and
-  cobwebs, fence gates, cauldrons, hoppers, anvils, lanterns, pots and blocks from other mods on their real shape.
-  Under shader packs and with Create: Atmospherics, which sway leaves and plants, those two stay unpainted as before.
 - Lights no longer melt snow and ice (asked for on GitHub): the light of Searchlights, Floodlights, Headlights,
   Rotating Beacons and Warning, Tail, Brake and Edge Lights leaves snow layers and ice alone, and snow settles and water
-  freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. New
-  server config `lightsMeltSnow` (off by default) gives back the old behaviour.
+  freezes near them as if they were not there. A brighter torch or lamp of another kind nearby still melts them. Server
+  config `lightsMeltSnow` gives back the old behaviour.
+- Beams reach further by default: 64 blocks instead of 48 (server config `maxBeamRange`), and a beam cut short by that
+  limit now fades out toward it, light, spot and visible beam alike, instead of stopping at full strength.
 - Under shader packs that build their own light from light blocks, such as Bliss with floodfill on (asked for on
   GitHub), Searchlights, Floodlights, Headlights and Rotating Beacons now light what they shine on; before, only the
   visible beam showed there. The Flashlight, headlamps and lights and lamps on moving vehicles do the same, also with
-  LambDynamicLights or Sodium Dynamic Lights installed, whose light such packs leave out: under those packs they light
-  through invisible light blocks of their own instead (client config `shaderPacksWithLightBlockLight`, Bliss by default).
+  LambDynamicLights or Sodium Dynamic Lights installed, whose light such packs leave out.
 - A light standing in another light's beam is now always seen through that beam's haze. Before, some such lights showed
   dark and others hazed, depending on the order the game drew them in.
-- Client config `beamViewDistance`: how far off, in blocks, visible beams of placed lights are drawn (32 to 512,
-  default 128, where they stopped before too). Beams of lights on contraptions and trains and of carried lamps keep no
-  limit at the default or above, as before; set lower, it limits them too. Lights past your render distance are not
-  loaded and draw nothing anyway.
-- Server config `maxBeamRange` now defaults to 64 blocks (was 48), and a beam cut short by it fades out toward the
-  limit, light, spot and visible beam alike, instead of stopping at full strength. A world whose config file still has
-  the old default, 48, is moved to 64 once when it is first loaded with this version; any other value it has is kept,
-  and so is 48 set again afterwards. Lights without a lens shine exactly as before.
-- Better performance with many lights. Beams and lamps wholly out of view are no longer drawn each frame (with Sodium,
-  every one in range was, also looking away), beams are built with half the vertices and a much cheaper check for haze
-  near the camera, and lights find their part models faster. With a hundred Floodlights in view a frame took 13.9 ms
-  instead of 16.7; looking away from them under Sodium, 7.7 ms instead of 14.3.
-- The bodies of Searchlights, Floodlights, Headlights (head, yoke, lens, a fitted Focusing Lens), Rotating Beacons and
-  Pan-Tilt Heads are now drawn by Flywheel, which ships with Create, as Create draws its shafts: kept on the graphics
-  card and redrawn only when they turn or change. A hundred Floodlights seen from above: 9.5 ms a frame instead of 15;
-  fifty turning beacons took 1.7 ms a frame to draw, now too little to measure. A turning head is posed every frame
-  however far off, so it never falls behind its beam. Where Flywheel is off (its setting, some shader packs, Ponder)
-  they are drawn as before.
-- Fixed lights now do their periodic re-trace and surface search on ticks of their own rather than all on the same
-  tick: 50 Floodlights placed together made one server tick in forty take 36 ms, now 2.5 ms at worst. A big block change
-  far from any light (an explosion, a contraption assembling) no longer makes every light in the world find its lit
-  faces again at once.
-- The licence changes from MIT to PolyForm Shield 1.0.0 from this version on: modpacks, servers, add-ons and
-  compatibility code stay allowed, while using the code in a competing mod, a re-upload or an unofficial port is not.
-  Versions up to 1.2.0 stay under MIT. See the README for a plain summary.
+- Better performance with many lights. The bodies of Searchlights, Floodlights, Headlights (head, yoke, lens, a fitted
+  Focusing Lens), Rotating Beacons and Pan-Tilt Heads are now drawn by Flywheel, which ships with Create, as Create
+  draws its shafts: kept on the graphics card and redrawn only when they turn or change. Beams are built with half the
+  vertices and a much cheaper check for haze near the camera, and beams and lamps wholly out of view are no longer drawn
+  each frame. Against 1.2.0, with LambDynamicLights: a hundred lit Floodlights seen from above took 9.9 ms a frame
+  instead of 16.3, and standing among them 9.2 instead of 15.1; fifty lit Floodlights 4.6 instead of 7.6; fifty turning
+  Rotating Beacons now cost 0.1 ms a frame instead of 2.0, and fifty sweeping Pan-Tilt Heads with a Searchlight each 0.2
+  instead of 2.6. Placed lights also do their periodic re-trace and surface search on ticks of their own rather than all
+  on the same one: 50 Floodlights placed together made one server tick in forty take 36 ms, now 2.5 ms at worst. A big
+  block change far from any light (an explosion, a contraption assembling) no longer makes every light in the world find
+  its lit faces again at once. Where Flywheel is off (its setting, some shader packs, Ponder) the bodies are drawn as
+  before.
+
+### Configs
+
+- Existing configs are kept: values you changed stay as they are, and the new settings below are added with their
+  defaults the first time the game starts (NeoForge logs that it is "correcting" the file once; that is this).
+- Server config `maxBeamRange`: the default is now 64. A config file that still has the old default, 48, is moved to 64
+  once, the first time a world is loaded with this version; any other value is kept.
+- New server config `lightsMeltSnow` (off): our light melts snow and ice as it did up to 1.2.0.
+- New client config `beamViewDistance` (32 to 512 blocks, default 128, the distance they had before): how far off
+  visible beams of placed lights are drawn. Beams on contraptions and trains and of carried lamps keep no limit at 128
+  or more, as before; set lower, it limits them too.
+- New client config `shaderPacksWithLightBlockLight` (Bliss): shader packs under which carried and moving lights light
+  the world with light blocks, as above.
+
+### Licence
+
+- From 1.3.0 Create: Lightworks is under PolyForm Shield 1.0.0, with modpacks, servers, add-ons and compatibility code
+  explicitly allowed; 1.2.0 and earlier stay under MIT.
 
 ### Known issues
 
