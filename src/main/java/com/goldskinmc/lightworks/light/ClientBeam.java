@@ -199,7 +199,7 @@ public final class ClientBeam {
     /**
      * Set by carried lamps: LambDynamicLights' light follows the beam as it is drawn each frame, not once a tick. A
      * lamp turned with the mouse otherwise left the light a tick behind (owner, Nov 18: "light jumps from block to
-     * block"); under LambDynamicLights the turning clips of self-test handheld-motion blinked about half as often.
+     * block"); under LambDynamicLights the turning test clips blinked about half as often.
      */
     private boolean spotEveryFrame;
     /** Which way the side of the beam's square faces, from its pose ({@link BeamPose#side}); null for the usual. */
@@ -324,7 +324,7 @@ public final class ClientBeam {
     /**
      * A carried lamp turned fast: its painted faces are found once a tick, a little beyond its edge, and a flick (20
      * degrees a tick, its spot 5 blocks a tick 15 blocks away) ran the drawn beam past them, so the lit square went out or
-     * showed in part for a frame or two (self-test handheld-motion, Nov 18). When the beam drawn this frame has gone most
+     * showed in part for a frame or two (carried-light test clips, Nov 18). When the beam drawn this frame has gone most
      * of that margin from where they were found, they are found again now, from where it lands, at most
      * {@value #MAX_REFINDS_PER_TICK} times a tick. A wider margin instead reached the face limit and cost more on every tick.
      */
@@ -351,7 +351,7 @@ public final class ClientBeam {
      * ({@link DynamicSpot#movesEveryFrame}). A client light block stays at once a tick and a whole block: every move
      * makes Minecraft relight and re-mesh the sections round it, finished over several frames, and moved every frame,
      * or in half blocks (two blocks a level lower near a border), the ground pulsed brighter and darker far more often.
-     * Sodium Dynamic Lights moved every frame halved the frame rate and blinked more (self-test handheld-motion, Nov 18).
+     * Sodium Dynamic Lights moved every frame halved the frame rate and blinked more (carried-light test clips, Nov 18).
      */
     private boolean followsFrames() {
         return spotEveryFrame && spot != null && spot.movesEveryFrame();

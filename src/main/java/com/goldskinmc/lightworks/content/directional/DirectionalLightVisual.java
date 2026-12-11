@@ -76,7 +76,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
     private int shownRgb = -1;
     private int blockLight;
     /**
-     * For comparisons (self-test {@code load-far-heads}): moving lights take Flywheel's distance limit again, posed on
+     * For comparisons: moving lights take Flywheel's distance limit again, posed on
      * fewer frames the farther they are, as on Dec 8 before this was changed.
      */
     public static volatile boolean limitFarUpdates;

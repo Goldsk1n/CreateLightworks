@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * square, a block at a time (owner, Nov 18-20). A block stays while the beam still lands there, so the light round the
  * square stays put as it glides, and only blocks at the beam's edge come and go. Tried and left: cells of a 2-block grid
  * kept their light where the beam first landed in them, up to a cell from where it lands now, and left the middle of a pit
- * dark and the light off to one side (self-test {@code handheld-pit}). Placed and taken away as {@link ClientLightSpot}'s
+ * dark and the light off to one side in tests. Placed and taken away as {@link ClientLightSpot}'s
  * block is. Client thread only.
  */
 final class ClientLightPool {
@@ -40,7 +40,7 @@ final class ClientLightPool {
     void update(Level level, List<BeamTrace.Landing> landings, int lightLevel, long tick, int holdTicks) {
         // Our own blocks count as room for light: taken for something solid, a ray stepped back past its cell's block,
         // the cell looked left behind and was taken away, then put back once its air was free again, every few ticks; the
-        // ground round it brightened and dimmed while the player stood still (owner, Nov 20; self-test handheld-still)
+        // ground round it brightened and dimmed while the player stood still (owner, Nov 20)
         Set<BlockPos> ours = new HashSet<>();
         for (Cell cell : cells.values()) {
             ours.add(cell.pos());
