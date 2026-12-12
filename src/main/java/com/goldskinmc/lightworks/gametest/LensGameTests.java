@@ -193,19 +193,18 @@ public final class LensGameTests {
                 .thenSucceed();
     }
 
-    /** The beam starts at a fitted lens's glass, which slides out as the focus narrows. */
+    /** The beam starts at the light's own lens, with a fitted lens at any focus too (its glass slides in front). */
     @GameTest(template = EMPTY, timeoutTicks = 60)
-    public static void beamStartsAtTheSlidingLens(GameTestHelper helper) {
+    public static void beamStartsAtTheOwnLens(GameTestHelper helper) {
         DirectionalLightBlockEntity light = searchlight(helper);
         Vec3 centre = Vec3.atCenterOf(helper.absolutePos(LIGHT));
+        double own = LightType.SEARCHLIGHT.lensDistance();
         helper.startSequence()
-                .thenExecute(() -> assertStart(helper, light, centre, LightType.SEARCHLIGHT.lensDistance()))
+                .thenExecute(() -> assertStart(helper, light, centre, own))
                 .thenExecute(() -> light.setLens(true, 0, false))
-                .thenExecuteAfter(1, () -> assertStart(helper, light, centre,
-                        LightType.SEARCHLIGHT.lensDistance() + Focus.GLASS_AHEAD))
+                .thenExecuteAfter(1, () -> assertStart(helper, light, centre, own))
                 .thenExecute(() -> light.setLens(true, 15, false))
-                .thenExecuteAfter(1, () -> assertStart(helper, light, centre,
-                        LightType.SEARCHLIGHT.lensDistance() + Focus.GLASS_AHEAD + Focus.SLIDE))
+                .thenExecuteAfter(1, () -> assertStart(helper, light, centre, own))
                 .thenSucceed();
     }
 

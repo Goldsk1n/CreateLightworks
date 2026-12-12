@@ -64,6 +64,8 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
     @Nullable
     private TransformedInstance ring;
     @Nullable
+    private TransformedInstance rods;
+    @Nullable
     private TransformedInstance glass;
     @Nullable
     private TransformedInstance glassCore;
@@ -122,6 +124,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
         if (fitted) {
             LightType type = blockEntity.lightType();
             ring = body("focusing_lens/" + type.name() + "_ring");
+            rods = body("focusing_lens/" + type.name() + "_rods");
             if (!inContraption) {
                 // The Floodlight's glass lets its own lens's grid show through
                 boolean translucent = type == LightType.FLOODLIGHT;
@@ -133,7 +136,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
             for (TransformedInstance part : focus()) {
                 part.delete();
             }
-            ring = glass = glassCore = null;
+            ring = rods = glass = glassCore = null;
         }
     }
 
@@ -217,6 +220,12 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
         place(lens, false);
         place(lensCore, true);
         if (slide >= 0) {
+            if (DirectionalLightRenderer.enterRods(poseStack, blockEntity.lightType(), slide)) {
+                place(rods, false);
+                poseStack.popPose();
+            } else if (rods != null) {
+                rods.setZeroTransform().setChanged();
+            }
             // Parts are modelled pointing up: the lens slides along the beam
             poseStack.translate(0, slide, 0);
             place(ring, false);
@@ -303,7 +312,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
 
     private List<TransformedInstance> bodyParts() {
         List<TransformedInstance> parts = new ArrayList<>(4);
-        for (TransformedInstance part : new TransformedInstance[] {base, yoke, head, ring}) {
+        for (TransformedInstance part : new TransformedInstance[] {base, yoke, head, ring, rods}) {
             if (part != null) {
                 parts.add(part);
             }
@@ -312,8 +321,8 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
     }
 
     private List<TransformedInstance> focus() {
-        List<TransformedInstance> parts = new ArrayList<>(3);
-        for (TransformedInstance part : new TransformedInstance[] {ring, glass, glassCore}) {
+        List<TransformedInstance> parts = new ArrayList<>(4);
+        for (TransformedInstance part : new TransformedInstance[] {ring, rods, glass, glassCore}) {
             if (part != null) {
                 parts.add(part);
             }
@@ -323,7 +332,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
 
     private List<TransformedInstance> all() {
         List<TransformedInstance> parts = new ArrayList<>(8);
-        for (TransformedInstance part : new TransformedInstance[] {base, yoke, head, lens, lensCore, ring, glass,
+        for (TransformedInstance part : new TransformedInstance[] {base, yoke, head, lens, lensCore, ring, rods, glass,
                 glassCore}) {
             if (part != null) {
                 parts.add(part);
@@ -336,7 +345,7 @@ public class DirectionalLightVisual extends AbstractBlockEntityVisual<Directiona
         for (TransformedInstance part : all()) {
             part.delete();
         }
-        base = yoke = lens = lensCore = ring = glass = glassCore = null;
+        base = yoke = lens = lensCore = ring = rods = glass = glassCore = null;
         head = null;
     }
 

@@ -175,11 +175,12 @@ public final class LightState {
     }
 
     /**
-     * How far in front of the block's centre the beam starts, in blocks: {@code type}'s own lens, or with a lens fitted
-     * its glass, which slides out as the focus narrows ({@link Focus#slide}).
+     * How far in front of the block's centre the beam starts, in blocks: {@code type}'s own lens, with or without a
+     * Focusing Lens, whose glass the beam passes through (owner, Dec 12: started at that glass, the beam seemed to
+     * start in the air in front of the light).
      */
     public double lensDistance(LightType type) {
-        return type.lensDistance() + (lens ? Focus.GLASS_AHEAD + Focus.slide(focusStep()) : 0);
+        return type.lensDistance();
     }
 
     /** {@code type}'s cone as this light's lens focuses it; the type's own cone without a lens. */

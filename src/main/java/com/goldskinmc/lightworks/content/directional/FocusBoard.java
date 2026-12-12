@@ -171,7 +171,7 @@ public class FocusBoard extends ScrollValueBehaviour {
 
         @Override
         public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
-            return new Vec3(0.5, 0.5, 0.5).add(axis().scale(light.renderLensDistance(1) + CLEAR));
+            return new Vec3(0.5, 0.5, 0.5).add(axis().scale(light.glassDistance(1) + CLEAR));
         }
 
         @Override

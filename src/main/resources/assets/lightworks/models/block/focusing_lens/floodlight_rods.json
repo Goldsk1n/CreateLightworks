@@ -1,0 +1,209 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "sheet": "lightworks:block/focusing_lens",
+    "particle": "create:block/brass_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        11.5,
+        2
+      ],
+      "to": [
+        3,
+        12.5,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        11.5,
+        13
+      ],
+      "to": [
+        3,
+        12.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        11.5,
+        2
+      ],
+      "to": [
+        14,
+        12.5,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        11.5,
+        13
+      ],
+      "to": [
+        14,
+        12.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            9.0,
+            3.5,
+            9.5
+          ],
+          "texture": "#sheet"
+        }
+      }
+    }
+  ]
+}

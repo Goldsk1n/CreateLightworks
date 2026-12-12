@@ -47,7 +47,7 @@ public class AimBoard extends ScrollValueBehaviour {
 
     AimBoard(DirectionalLightBlockEntity light, boolean pan) {
         super(Component.translatable(pan ? "lightworks.aim.pan" : "lightworks.aim.tilt"), light,
-                new Slot(pan, (DirectionalLightBlock) light.getBlockState().getBlock()));
+                new Slot(pan, light));
         this.light = light;
         this.pan = pan;
         if (!pan) {
@@ -167,7 +167,8 @@ public class AimBoard extends ScrollValueBehaviour {
     /**
      * Value box positions: the same on every light, two boxes stacked on every side face from the mount, pan
      * first. They are drawn clear of the head however it is aimed, which can be off the outline or the block.
-     * On the Floodlight and Headlight the top of the tilt box stands above the outline.
+     * On the Floodlight and Headlight the top of the tilt box stands above the outline. With a Focusing Lens fitted the
+     * sides the lens faces have none: the lens's Focus box is there (owner, Dec 12: the three boxes piled up).
      */
     static class Slot extends SideValueBox {
         /** Box size, in blocks: two fill the Searchlight's 15.5 pixel height. */
@@ -177,14 +178,33 @@ public class AimBoard extends ScrollValueBehaviour {
         /** The same for the Headlight, whose head is small: 7.23 pixels, so its boxes stay on the block. */
         private static final double CLEAR_OF_SMALL_HEAD = 7.5 / 16;
 
+        /** A side counts as faced by the lens when the beam is within 60 degrees of straight out of it. */
+        private static final double FACED = 0.5;
+
+        private final DirectionalLightBlockEntity light;
         private final double out;
         private final double along;
 
-        Slot(boolean pan, DirectionalLightBlock block) {
+        Slot(boolean pan, DirectionalLightBlockEntity light) {
             super((state, side) -> side.getAxis() != state.getValue(DirectionalLightBlock.FACING).getAxis());
+            this.light = light;
+            DirectionalLightBlock block = (DirectionalLightBlock) light.getBlockState().getBlock();
             out = block.lightType() == LightType.HEADLIGHT ? CLEAR_OF_SMALL_HEAD : CLEAR_OF_HEAD;
             along = pan ? SIZE / 2 : SIZE * 1.5;
             scale = SIZE;
+        }
+
+        @Override
+        protected boolean isSideActive(BlockState state, Direction side) {
+            return super.isSideActive(state, side) && !facedByLens(side);
+        }
+
+        private boolean facedByLens(Direction side) {
+            if (!light.lightState().lens()) {
+                return false;
+            }
+            Vec3 beam = light.beamDirection();
+            return beam.dot(Vec3.atLowerCornerOf(side.getNormal())) > FACED;
         }
 
         @Override

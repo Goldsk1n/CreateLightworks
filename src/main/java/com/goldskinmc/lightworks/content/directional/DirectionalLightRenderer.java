@@ -99,6 +99,10 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
             PartRenderer.lens(poseStack, buffers, name + "/lens", rgb, lit, packedLight);
         }
         if (lensSlide >= 0) {
+            if (enterRods(poseStack, type, lensSlide)) {
+                PartRenderer.solid(poseStack, buffers, Partials.get("focusing_lens/" + name + "_rods"), packedLight);
+                poseStack.popPose();
+            }
             poseStack.pushPose();
             // Parts are modelled pointing up: the lens slides along the beam
             poseStack.translate(0, lensSlide, 0);
@@ -109,6 +113,27 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
             poseStack.popPose();
         }
         poseStack.popPose();
+    }
+
+    /**
+     * Pushes a pose that stretches a Focusing Lens's guide rods (modelled one pixel long from the bezel's top) to
+     * {@code lensSlide}, from the bezel to the ring; false, with nothing pushed, while the lens sits on the bezel.
+     */
+    static boolean enterRods(PoseStack poseStack, LightType type, float lensSlide) {
+        if (lensSlide < 0.05f / 16) {
+            return false;
+        }
+        float from = bezelTop(type);
+        poseStack.pushPose();
+        poseStack.translate(0, from, 0);
+        poseStack.scale(1, lensSlide * 16, 1);
+        poseStack.translate(0, -from, 0);
+        return true;
+    }
+
+    /** Where a light's bezel ends and its lens begins, in blocks from the bottom of its upright model (models.py). */
+    private static float bezelTop(LightType type) {
+        return type == LightType.FLOODLIGHT ? 11.5f / 16 : type == LightType.HEADLIGHT ? 12.5f / 16 : 15f / 16;
     }
 
     /** A fitted Focusing Lens's glass, at the current pose; the Floodlight's lets its own lens's grid show through. */

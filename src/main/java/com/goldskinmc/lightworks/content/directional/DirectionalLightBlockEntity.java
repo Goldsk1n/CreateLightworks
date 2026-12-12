@@ -99,9 +99,10 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         contraptionLight = light;
     }
 
-    /** Times the beam was traced ({@link #traceCount}), and the lens distance it was last traced from. */
+    /** Times the beam was traced ({@link #traceCount}), and whether a lens was fitted when it was last traced. */
     private int traces;
-    private double tracedLensDistance = Double.NaN;
+    @Nullable
+    private Boolean tracedLens;
     /**
      * The head's angles as of the last tick, or null when not on a head. Saving reads this rather than the
      * head: a chunk can be saved while its neighbours unload, and looking at them then waits forever.
@@ -188,8 +189,13 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         return !Float.isNaN(shownSlide) && shownSlide != lastShownSlide;
     }
 
-    /** The beam's start for drawing: like {@link #lensDistance()}, with the lens's glass where it is drawn this frame. */
+    /** The beam's start for drawing: the light's own lens, as {@link #lensDistance()}. */
     public double renderLensDistance(float partialTick) {
+        return lensDistance();
+    }
+
+    /** Client: how far a fitted lens's glass is in front of the block centre this frame; the own lens without one. */
+    public double glassDistance(float partialTick) {
         float slide = lensSlide(partialTick);
         return type.lensDistance() + (slide < 0 ? 0 : Focus.GLASS_AHEAD + slide);
     }
@@ -520,10 +526,10 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     /** Follows the lens's focus: the server's light, sensors and the client beam all use this cone. */
     private void refreshShape() {
         ConeFalloff next = state.shape(type);
-        double lensDistance = state.lensDistance(type);
-        if (lensDistance != tracedLensDistance) {
-            // A lens fitted or taken off moves where the beam starts, even at the plain focus, which keeps the cone
-            tracedLensDistance = lensDistance;
+        Boolean lens = state.lens();
+        if (!lens.equals(tracedLens)) {
+            // A lens fitted or taken off: the player expects the light to answer at once, even at the plain focus
+            tracedLens = lens;
             retraceDue = true;
         }
         if (next != shape) {
