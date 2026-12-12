@@ -101,7 +101,7 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
     static final String RING = "focusing_lens/rotating_beacon_ring";
     static final String RODS = "focusing_lens/rotating_beacon_rods";
     static final String GLASS = "focusing_lens/rotating_beacon_glass";
-    /** Where the rotor's bezel ends and its south lens begins, in blocks (models.py). */
+    /** Where the rotor's bezel ends and its south lens begins, in blocks, as in its model. */
     private static final float BEZEL = 12.5f / 16;
 
     /** In the rotor's frame: side 0 is its south lens, as the parts are modelled; side 1 its north one. */

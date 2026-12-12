@@ -131,7 +131,7 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
         return true;
     }
 
-    /** Where a light's bezel ends and its lens begins, in blocks from the bottom of its upright model (models.py). */
+    /** Where a light's bezel ends and its lens begins, in blocks from the bottom of its upright model. */
     private static float bezelTop(LightType type) {
         return type == LightType.FLOODLIGHT ? 11.5f / 16 : type == LightType.HEADLIGHT ? 12.5f / 16 : 15f / 16;
     }
