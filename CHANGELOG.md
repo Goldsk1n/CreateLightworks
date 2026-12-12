@@ -11,7 +11,7 @@
   Sand Paper, by hand or in a Deployer, into a Polished Lens, then ring it with four Brass Nuggets. Sneak + Wrench takes
   the lens off before a housing; a broken light drops it. Contraptions, trains and Sable vehicles keep the focus, the
   Clipboard copies it onto lights that have a lens, and Engineer's Goggles show the focus and reach. A Ponder scene
-  shows it all.
+  shows how to fit and focus it.
 - With Create: Radars installed, a Pan-Tilt Head follows what a radar sees (asked for on Discord): select a radar
   network's Network Filterer with Radars' Data Link, then click the head, and the light on top turns toward the contact
   the network has selected. It needs rotation like any Create machine: the faster its shaft turns, the faster it follows,
