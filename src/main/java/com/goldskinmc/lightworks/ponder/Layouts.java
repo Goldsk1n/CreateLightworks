@@ -94,9 +94,6 @@ final class Layouts {
     static final class Lens {
         static final int SIZE = 7;
         static final int HEIGHT = 5;
-        static final BlockPos DEPOT = new BlockPos(3, 1, 2);
-        static final BlockPos DEPLOYER = new BlockPos(3, 3, 2);
-        static final BlockPos MOTOR = new BlockPos(2, 3, 2);
         static final BlockPos PILLAR_FROM = new BlockPos(3, 1, 6);
         static final BlockPos PILLAR_TO = new BlockPos(3, 3, 6);
         static final BlockPos LIGHT = new BlockPos(3, 3, 5);

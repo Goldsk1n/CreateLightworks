@@ -5,7 +5,6 @@ import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.Lightworks;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.Focus;
-import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlockEntity;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlockEntity;
@@ -92,9 +91,9 @@ final class LightworksScenes {
                         LightworksBlocks.ROTATING_BEACON, LightworksBlocks.WARNING_LIGHT, LightworksBlocks.TAIL_LIGHT,
                         AllBlocks.ANDESITE_CASING, AllBlocks.COPPER_CASING, AllBlocks.INDUSTRIAL_IRON_BLOCK)
                 .addStoryBoard("housing", LightworksScenes::housing, LIGHTS);
-        // The lens: under both lens items, and after the housing for every light that takes one
-        scenes.forComponents(LightworksItems.FOCUSING_LENS, LightworksItems.POLISHED_LENS, LightworksBlocks.SEARCHLIGHT,
-                        LightworksBlocks.FLOODLIGHT, LightworksBlocks.HEADLIGHT)
+        // The lens: under the Focusing Lens, and after the housing for every light that takes one
+        scenes.forComponents(LightworksItems.FOCUSING_LENS, LightworksBlocks.SEARCHLIGHT, LightworksBlocks.FLOODLIGHT,
+                        LightworksBlocks.HEADLIGHT, LightworksBlocks.ROTATING_BEACON)
                 .addStoryBoard("focusing_lens", LightworksScenes::focusingLens, LIGHTS);
     }
 
@@ -265,8 +264,9 @@ final class LightworksScenes {
     }
 
     /**
-     * The Focusing Lens: polished from a Glass Pane by a Deployer with Sand Paper, then fitted to a Searchlight, whose
-     * Focus box narrows and widens the beam; sneak + Wrench takes it off.
+     * The Focusing Lens fitted to a Searchlight, whose Focus box narrows and widens the beam; sneak + Wrench takes it off.
+     * How the lens is made is left to the recipe viewer, as Create's scenes do (owner, Dec 12: the Deployer and Depot
+     * that polished it read as a Deployer with its own Depot).
      */
     static void focusingLens(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
@@ -274,53 +274,6 @@ final class LightworksScenes {
         scene.configureBasePlate(0, 0, Layouts.Lens.SIZE);
         scene.showBasePlate();
         scene.idle(10);
-
-        BlockPos depot = Layouts.Lens.DEPOT;
-        BlockPos deployer = Layouts.Lens.DEPLOYER;
-        Selection press = util.select().position(deployer).add(util.select().position(Layouts.Lens.MOTOR));
-        scene.world().showSection(util.select().position(depot), Direction.DOWN);
-        scene.idle(5);
-        scene.world().showSection(press, Direction.DOWN);
-        scene.world().setKineticSpeed(press, 32);
-        scene.idle(10);
-        ItemStack paper = AllItems.SAND_PAPER.asStack();
-        Vec3 deployerSide = util.vector().blockSurface(deployer, Direction.NORTH);
-        scene.overlay().showControls(deployerSide, Pointing.LEFT, 30).withItem(paper);
-        scene.idle(7);
-        scene.world().modifyBlockEntityNBT(util.select().position(deployer), DeployerBlockEntity.class,
-                nbt -> nbt.put("HeldItem", paper.saveOptional(scene.world().getHolderLookupProvider())));
-        scene.idle(10);
-        ItemStack pane = new ItemStack(Items.GLASS_PANE);
-        scene.world().createItemOnBeltLike(depot, Direction.NORTH, pane);
-        scene.idle(10);
-        scene.overlay().showText(70)
-                .attachKeyFrame()
-                .text("Sand Paper polishes a Glass Pane into a Polished Lens")
-                .placeNearTarget()
-                .pointAt(deployerSide);
-        scene.idle(20);
-        scene.world().moveDeployer(deployer, 1, 25);
-        scene.idle(25);
-        scene.world().moveDeployer(deployer, -1, 25);
-        scene.world().removeItemsFromBelt(depot);
-        ItemStack polished = LightworksItems.POLISHED_LENS.asStack();
-        scene.world().createItemOnBeltLike(depot, Direction.UP, polished);
-        scene.idle(35);
-
-        Vec3 depotTop = util.vector().topOf(depot);
-        scene.overlay().showControls(depotTop, Pointing.DOWN, 50).withItem(LightworksItems.FOCUSING_LENS.asStack());
-        scene.overlay().showText(60)
-                .text("Four Brass Nuggets round it make a Focusing Lens")
-                .placeNearTarget()
-                .pointAt(depotTop);
-        scene.idle(70);
-
-        scene.world().hideSection(press, Direction.UP);
-        scene.idle(5);
-        scene.world().hideSection(util.select().position(depot), Direction.UP);
-        scene.idle(15);
-        // Hidden blocks are still in the scene's world, and the beam would stop on the Depot
-        scene.world().setBlocks(press.add(util.select().position(depot)), Blocks.AIR.defaultBlockState(), false);
 
         BlockPos light = Layouts.Lens.LIGHT;
         scene.world().showSection(util.select().fromTo(Layouts.Lens.PILLAR_FROM, Layouts.Lens.PILLAR_TO), Direction.DOWN);

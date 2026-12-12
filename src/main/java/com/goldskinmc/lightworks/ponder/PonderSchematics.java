@@ -8,7 +8,6 @@ import com.goldskinmc.lightworks.content.signal.SignalLampBlock;
 import com.goldskinmc.lightworks.registry.LightworksBlocks;
 import com.google.common.hash.Hashing;
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.kinetics.base.DirectionalAxisKineticBlock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -129,12 +128,6 @@ public final class PonderSchematics implements DataProvider {
         all.add(housing);
 
         Schematic lens = new Schematic("focusing_lens", Layouts.Lens.SIZE, Layouts.Lens.HEIGHT);
-        lens.set(Layouts.Lens.DEPOT, AllBlocks.DEPOT.getDefaultState());
-        lens.set(Layouts.Lens.DEPLOYER, AllBlocks.DEPLOYER.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.DOWN)
-                .setValue(DirectionalAxisKineticBlock.AXIS_ALONG_FIRST_COORDINATE, true));
-        lens.set(Layouts.Lens.MOTOR, AllBlocks.CREATIVE_MOTOR.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.EAST));
         lens.fill(Layouts.Lens.PILLAR_FROM, Layouts.Lens.PILLAR_TO, Blocks.STONE_BRICKS.defaultBlockState());
         lens.light(Layouts.Lens.LIGHT, LightworksBlocks.SEARCHLIGHT.getDefaultState(), Direction.NORTH,
                 aimAt(Layouts.Lens.LIGHT, Direction.NORTH, face(Layouts.Lens.TARGET, Direction.UP)));
