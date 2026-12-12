@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.3.0 (2026-12-12)
 
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight, Headlight or Rotating Beacon with a
   right-click, it narrows or widens the beam on a Focus box on the lens itself (on a Rotating Beacon, one lens for both
