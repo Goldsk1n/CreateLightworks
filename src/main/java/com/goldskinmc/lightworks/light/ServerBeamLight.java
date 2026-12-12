@@ -81,7 +81,7 @@ public final class ServerBeamLight {
         List<BeamTrace.Landing> all = new ArrayList<>(landed.size() + area.size());
         all.addAll(landed);
         all.addAll(area);
-        update(level, owner, all, brightness);
+        update(level, owner, all, shape, brightness);
     }
 
     /**
@@ -89,12 +89,13 @@ public final class ServerBeamLight {
      * @param landings   where the beam lands, with its light at full brightness ({@link BeamTrace#landings})
      * @param brightness the light's brightness now, 0 to 15; 0 removes the lights
      */
-    private void update(Level level, BlockPos owner, List<BeamTrace.Landing> landings, int brightness) {
+    private void update(Level level, BlockPos owner, List<BeamTrace.Landing> landings, ConeFalloff shape, int brightness) {
         Map<BlockPos, Integer> wanted = new LinkedHashMap<>();
         List<BeamTrace.Landing> strongestFirst = new ArrayList<>(landings);
         strongestFirst.sort(Comparator.comparingDouble(landing -> -landing.light()));
         for (BeamTrace.Landing landing : strongestFirst) {
-            int lightLevel = Mth.clamp((int) Math.round(landing.light() * brightness / 15.0), 0, 15);
+            // A lens narrowing the beam keeps its light in the spot: less spills round it
+            int lightLevel = Mth.clamp((int) Math.round(shape.spillOf(landing.light()) * brightness / 15.0), 0, 15);
             BlockPos inFront = BlockPos.containing(landing.hit().end().subtract(landing.direction().normalize().scale(0.5)));
             if (lightLevel > 0 && !inFront.equals(owner) && canUse(level, inFront, owner)
                     && wanted.keySet().stream().noneMatch(pos -> pos.distSqr(inFront) < MIN_SPACING_SQUARED)) {

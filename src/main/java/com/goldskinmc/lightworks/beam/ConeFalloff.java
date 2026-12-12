@@ -14,6 +14,11 @@ public final class ConeFalloff {
     private static final double BEAM_FADE_MIN = 0.4;
     /** A cone cut short ({@link #capped}) fades out over at most this share of its new reach. */
     private static final double CAP_FADE_SHARE = 0.25;
+    /**
+     * How many light levels a lens at its narrowest takes off the light the beam leaves round where it lands (owner,
+     * Dec 12: a focused beam spilled as much light round its spot as a wide one): 15 becomes 10.
+     */
+    static final double NARROWEST_SPILL_DROP = 5;
 
     private final double coreDegrees;
     private final double edgeDegrees;
@@ -22,6 +27,8 @@ public final class ConeFalloff {
     private final double fullRange;
     private final double range;
     private final double intensity;
+    /** Most block light the beam leaves where it lands; below {@link #intensity} once a lens narrows it. */
+    private final double spill;
     /** Tangent of the visible half-angle, the core plus half the soft edge: how fast the square beam widens. */
     private final double visibleSpread;
 
@@ -33,6 +40,11 @@ public final class ConeFalloff {
      * @param intensity   light level on the axis within {@code fullRange}, 0 to 15
      */
     public ConeFalloff(double coreDegrees, double edgeDegrees, double fullRange, double range, double intensity) {
+        this(coreDegrees, edgeDegrees, fullRange, range, intensity, intensity);
+    }
+
+    private ConeFalloff(double coreDegrees, double edgeDegrees, double fullRange, double range, double intensity,
+            double spill) {
         if (coreDegrees < 0 || edgeDegrees < 0 || coreDegrees + edgeDegrees >= 90) {
             throw new IllegalArgumentException("Cone angles must be non-negative and total under 90 degrees");
         }
@@ -49,7 +61,22 @@ public final class ConeFalloff {
         this.fullRange = fullRange;
         this.range = range;
         this.intensity = intensity;
+        this.spill = Math.min(spill, intensity);
         this.visibleSpread = Math.tan(Math.toRadians(coreDegrees + edgeDegrees / 2));
+    }
+
+    /**
+     * The most light, 0 to 15, the beam leaves as block light round where it lands (light blocks, dynamic light, and the
+     * colour a dyed beam gives that light). A beam narrowed by a lens keeps its light in its spot and spills less round
+     * it; the spot itself, the visible beam and Beam Sensors keep {@link #intensity}.
+     */
+    public double spill() {
+        return spill;
+    }
+
+    /** {@code light} as block light round the spot: no more than {@link #spill}. */
+    public double spillOf(double light) {
+        return Math.min(light, spill);
     }
 
     public double range() {
@@ -84,7 +111,10 @@ public final class ConeFalloff {
         double reach = Math.sqrt(1 / scale);
         double cap = Math.max(range, Focus.MAX_RANGE);
         reach = Math.min(reach, cap / range);
-        return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity);
+        // Only narrower than the light's own cone spills less, down by NARROWEST_SPILL_DROP at the narrowest
+        double narrowing = scale >= 1 ? 0 : Math.min(1, (1 - scale) / (1 - Focus.NARROWEST));
+        return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity,
+                spill - NARROWEST_SPILL_DROP * narrowing);
     }
 
     /**
@@ -97,7 +127,7 @@ public final class ConeFalloff {
             return this;
         }
         double fade = Math.min(range - fullRange, max * CAP_FADE_SHARE);
-        return new ConeFalloff(coreDegrees, edgeDegrees, Math.min(fullRange, max - fade), max, intensity);
+        return new ConeFalloff(coreDegrees, edgeDegrees, Math.min(fullRange, max - fade), max, intensity, spill);
     }
 
     /**

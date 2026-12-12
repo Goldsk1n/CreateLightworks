@@ -9,6 +9,7 @@ import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlock;
 import com.goldskinmc.lightworks.content.beacon.RotatingBeaconBlockEntity;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlock;
 import com.goldskinmc.lightworks.content.directional.DirectionalLightBlockEntity;
+import com.goldskinmc.lightworks.light.BeamLightBlock;
 import com.goldskinmc.lightworks.registry.LightworksBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -366,5 +367,37 @@ public final class LensGameTests {
                     helper.assertTrue(dropped == 1, "the broken beacon dropped " + dropped + " lenses");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A narrowed beam keeps its light in its spot and spills less round it (owner, Dec 12): a Searchlight 10 blocks from a
+     * wall leaves a light block of 15 at its own cone, and 10 at the narrowest focus.
+     */
+    @GameTest(template = "empty_long", timeoutTicks = 100)
+    public static void narrowBeamSpillsLess(GameTestHelper helper) {
+        BlockPos at = new BlockPos(0, 2, 2);
+        helper.setBlock(at, LightworksBlocks.SEARCHLIGHT.getDefaultState().setValue(DirectionalLightBlock.FACING, Direction.EAST));
+        for (int y = 0; y < 5; y++) {
+            for (int z = 0; z < 5; z++) {
+                helper.setBlock(new BlockPos(10, y, z), Blocks.STONE);
+            }
+        }
+        DirectionalLightBlockEntity light = helper.getBlockEntity(at);
+        helper.startSequence()
+                .thenExecute(() -> light.setLens(true, Focus.PLAIN))
+                .thenExecuteAfter(5, () -> assertBrightestBeamLight(helper, 15, "at the light's own cone"))
+                .thenExecute(() -> light.setLens(true, Focus.STEPS - 1))
+                .thenExecuteAfter(5, () -> assertBrightestBeamLight(helper, 10, "at the narrowest"))
+                .thenExecute(() -> light.setLens(true, 0))
+                .thenExecuteAfter(5, () -> assertBrightestBeamLight(helper, 15, "at the widest"))
+                .thenSucceed();
+    }
+
+    private static void assertBrightestBeamLight(GameTestHelper helper, int expected, String when) {
+        int brightest = 0;
+        for (BlockPos pos : beamLights(helper)) {
+            brightest = Math.max(brightest, helper.getBlockState(pos).getValue(BeamLightBlock.LEVEL));
+        }
+        helper.assertTrue(brightest == expected, "brightest light block " + when + " is " + brightest + ", not " + expected);
     }
 }

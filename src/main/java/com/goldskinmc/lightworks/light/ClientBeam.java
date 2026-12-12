@@ -435,7 +435,9 @@ public final class ClientBeam {
         BeamTrace.Landing lit = hit.hitBlock()
                 ? new BeamTrace.Landing(hit, at.direction(), shape.onAxis(hit.distance()))
                 : landing;
-        BeamSpot next = lit == null ? null : BeamTrace.spotFor(lit.hit(), lit.direction(), lit.light() * brightness / 15.0);
+        // The dynamic light is block light round the spot: a lens narrowing the beam spills less (ConeFalloff.spill)
+        BeamSpot next = lit == null ? null
+                : BeamTrace.spotFor(lit.hit(), lit.direction(), shape.spillOf(lit.light()) * brightness / 15.0);
         middleOffset = Vec3.ZERO;
         tickCentreLanded = hit.hitBlock();
         // Not for our client light block: a whole block at a whole level, it only stepped more often from a middle that
@@ -458,7 +460,7 @@ public final class ClientBeam {
                 distance += w * edge.hit().distance();
             }
             double peak = weight > 0 ? shape.onAxis(distance / weight) : lit.light();
-            BeamSpot middle = BeamTrace.middleSpot(lit, edgeLandings, peak * brightness / 15.0, relax);
+            BeamSpot middle = BeamTrace.middleSpot(lit, edgeLandings, shape.spillOf(peak) * brightness / 15.0, relax);
             if (middle != null) {
                 middleOffset = new Vec3(middle.spotX() - next.spotX(), middle.spotY() - next.spotY(),
                         middle.spotZ() - next.spotZ());
@@ -763,7 +765,7 @@ public final class ClientBeam {
         float strength = brightness / 15f
                 * (float) Math.min(1, (LAYER_DISTANCE - camera) / (LAYER_DISTANCE - LAYER_FADE_DISTANCE));
         // The white light the beam leaves round its spot (light block or dynamic light)
-        double glowRadius = lit == null ? 0 : lit.light() * brightness / 15.0 * GLOW_PER_LEVEL;
+        double glowRadius = lit == null ? 0 : shape.spillOf(lit.light()) * brightness / 15.0 * GLOW_PER_LEVEL;
         Vec3 glowCentre = lit == null ? at.origin() : lit.hit().end().subtract(lit.direction().scale(0.5));
         // A moving light's faces are lit again every frame where its beam is drawn; looked for as far beyond its edge as
         // its spot moved since they were last found, half again, for the frames until they are found again
@@ -865,7 +867,7 @@ public final class ClientBeam {
     private boolean reaches(BeamPose at, @Nullable BeamTrace.Landing lit, int brightness, long pos, double margin) {
         Vec3 centre = Vec3.atCenterOf(BlockPos.of(pos));
         if (lit != null) {
-            double glow = lit.light() * brightness / 15.0 * GLOW_PER_LEVEL + margin;
+            double glow = shape.spillOf(lit.light()) * brightness / 15.0 * GLOW_PER_LEVEL + margin;
             if (lit.hit().end().distanceToSqr(centre) < glow * glow) {
                 return true;
             }

@@ -113,4 +113,21 @@ class ConeFalloffTest {
         double length = Math.sqrt(x * x + y * y + z * z);
         return new double[] {x / length, y / length, z / length};
     }
+
+    /** A lens narrowing the beam spills less light round its spot: 15 at the own cone and wider, 10 at the narrowest. */
+    @Test
+    void narrowedBeamSpillsLess() {
+        ConeFalloff own = new ConeFalloff(6, 4, 25, 48, 15);
+        assertEquals(15, own.spill(), 1e-9);
+        assertEquals(15, own.focused(Focus.WIDEST).spill(), 1e-9);
+        assertEquals(15 - ConeFalloff.NARROWEST_SPILL_DROP, own.focused(Focus.NARROWEST).spill(), 1e-9);
+        double middle = own.focused(Focus.scale(11)).spill();
+        assertTrue(middle > 10 && middle < 15, "a middling narrow focus spills " + middle);
+        // The spot keeps full light: only what spills round it is capped
+        assertEquals(15, own.focused(Focus.NARROWEST).onAxis(5), 1e-9);
+        assertEquals(10, own.focused(Focus.NARROWEST).spillOf(15), 1e-9);
+        assertEquals(7, own.focused(Focus.NARROWEST).spillOf(7), 1e-9);
+        // Cut short by the world's longest beam, it spills as little
+        assertEquals(10, own.focused(Focus.NARROWEST).capped(32).spill(), 1e-9);
+    }
 }

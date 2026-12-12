@@ -5,8 +5,8 @@
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight, Headlight or Rotating Beacon with a
   right-click, it narrows or widens the beam on a Focus box on the lens itself (on a Rotating Beacon, one lens for both
   beams, the box on its base), from 0.4 to 1.6 times the light's own width, and the lens slides out as the beam narrows.
-  Narrower beams keep full light further (a Searchlight 25 blocks at its widest, 43 at its narrowest), wider ones light
-  more ground; the item's tooltip lists the reach. With a lens fitted, the side the lens faces shows only the Focus box,
+  Narrower beams keep full light further (a Searchlight 25 blocks at its widest, 43 at its narrowest) and spill less
+  light round their spot, wider ones light more ground; the item's tooltip lists the reach. With a lens fitted, the side the lens faces shows only the Focus box,
   not Pan and Tilt. Polish a Glass Pane with
   Sand Paper, by hand or in a Deployer, into a Polished Lens, then ring it with four Brass Nuggets. Sneak + Wrench takes
   the lens off before a housing; a broken light drops it. Contraptions, trains and Sable vehicles keep the focus, the
