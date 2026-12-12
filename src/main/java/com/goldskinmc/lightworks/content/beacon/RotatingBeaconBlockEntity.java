@@ -3,12 +3,17 @@ package com.goldskinmc.lightworks.content.beacon;
 import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
+import com.goldskinmc.lightworks.beam.Focus;
+import com.goldskinmc.lightworks.content.FocusedLight;
+import com.goldskinmc.lightworks.content.LensGlide;
 import com.goldskinmc.lightworks.content.LightClipboard;
 import com.goldskinmc.lightworks.content.LightGoggles;
 import com.goldskinmc.lightworks.content.LightPower;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.content.SpinAngle;
+import com.goldskinmc.lightworks.content.directional.FocusBoard;
+import com.goldskinmc.lightworks.content.directional.LensFitting;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.host.BeamPose;
 import com.goldskinmc.lightworks.host.SableHost;
@@ -21,13 +26,16 @@ import com.goldskinmc.lightworks.light.ClientBeams;
 import com.goldskinmc.lightworks.light.ServerBeamLight;
 import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * where it lands through a server light block, like a fixed Searchlight.
  */
 public class RotatingBeaconBlockEntity extends KineticBlockEntity
-        implements BeamLightOwner, ClipboardCloneable, LightPower.Powered {
+        implements BeamLightOwner, ClipboardCloneable, LightPower.Powered, FocusedLight {
     static final String ANGLE = "Angle";
     /** Beams leave the rotor level with the mount. */
     static final float ELEVATION = 0;
@@ -62,8 +70,15 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
     }
 
     private final LightType type = LightType.ROTATING_BEACON;
-    private final ConeFalloff shape = BeamTrace.capped(Objects.requireNonNull(type.beam()));
+    /** The cone both beams have now: the type's own, or as a fitted lens focuses it. */
+    private ConeFalloff shape = BeamTrace.capped(Objects.requireNonNull(type.beam()));
     private final LightState state = new LightState();
+    /** Client: how far the fitted lens is drawn slid out (it glides to its focus). */
+    private final LensGlide glide = new LensGlide();
+    /** Whether a lens was fitted when the beams were last traced; a change traces them again at once. */
+    @Nullable
+    private Boolean tracedLens;
+    private boolean retraceDue;
     private final LightPower power = new LightPower(type, this);
     private final SpinAngle rotor = new SpinAngle();
     private final Beam[] beams = {new Beam(0), new Beam(180)};
@@ -73,6 +88,12 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
         super(blockEntityType, pos, blockState);
         // Re-traced on a tick of its own, not with every beacon placed or loaded beside it
         lazyTicks = ServerBeamLight.phase(pos, RETRACE_INTERVAL_TICKS);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(new FocusBoard(this, new BaseFocusBox()));
     }
 
     public LightType lightType() {
@@ -127,7 +148,12 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
         }
         rotor.tick(step(), level.getGameTime());
         long start = Timer.start();
-        boolean retrace = ++lazyTicks >= RETRACE_INTERVAL_TICKS;
+        refreshShape();
+        if (level.isClientSide) {
+            glide.tick(state);
+        }
+        boolean retrace = ++lazyTicks >= RETRACE_INTERVAL_TICKS || retraceDue;
+        retraceDue = false;
         if (retrace) {
             lazyTicks = 0;
             if (!level.isClientSide) {
@@ -143,6 +169,67 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
             beam.update(retrace);
         }
         (level.isClientSide ? Timer.CLIENT_BLOCK : Timer.SERVER_BLOCK).stop(start);
+    }
+
+    /** The cone both beams have now. */
+    public ConeFalloff beamShape() {
+        return shape;
+    }
+
+    /** Follows the lens's focus: the server's light, sensors and the client beams all use this cone. */
+    private void refreshShape() {
+        Boolean lens = state.lens();
+        if (!lens.equals(tracedLens)) {
+            tracedLens = lens;
+            retraceDue = true;
+        }
+        ConeFalloff next = Objects.requireNonNull(state.shape(type));
+        if (next != shape) {
+            shape = next;
+            for (Beam beam : beams) {
+                beam.clientBeam.setShape(next);
+            }
+            // Trace again now: until the next periodic trace the beams were drawn and lit with the old cone
+            retraceDue = true;
+        }
+    }
+
+    @Override
+    public void setLens(boolean fitted, int focus) {
+        state.setLens(fitted);
+        state.setFocus(focus);
+        refreshShape();
+        setChanged();
+        sendData();
+    }
+
+    @Override
+    public long focusWidth(int step) {
+        return Math.round(2 * type.beam().coreDegrees() * Focus.scale(step));
+    }
+
+    @Override
+    public int fullLightReach() {
+        return (int) Math.floor(Focus.reach(type.beam(), state.focusStep(), 15, LightworksConfig.maxBeamRange()));
+    }
+
+    /** Client: how far the fitted lens is drawn slid out at this frame, in blocks; -1 without one. */
+    public float lensSlide(float partialTick) {
+        return glide.slide(state, partialTick);
+    }
+
+    /** Client: true while the fitted lens glides to a new focus. */
+    public boolean lensGliding() {
+        return glide.gliding();
+    }
+
+    /** Broken (not moved onto a contraption): a fitted lens drops. */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level != null) {
+            LensFitting.drop(level, worldPosition, this);
+        }
     }
 
     /** Reads the redstone around the beacon (server). */
@@ -223,6 +310,10 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
         LightGoggles.brightness(tooltip, state);
         LightGoggles.power(tooltip, state, power, level, worldPosition);
         LightGoggles.housing(tooltip, getBlockState());
+        if (state.lens()) {
+            LightGoggles.line(tooltip, "focus", ChatFormatting.AQUA, focusWidth(state.focusStep()));
+            LightGoggles.line(tooltip, "reach", ChatFormatting.AQUA, fullLightReach());
+        }
         if (isPlayerSneaking) {
             LightGoggles.hint(tooltip, "beacon");
             LightGoggles.hint(tooltip, "dye");
@@ -239,6 +330,9 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
         LightClipboard.writeColour(tag, state);
+        if (state.lens()) {
+            tag.putInt(LightClipboard.FOCUS, state.focus());
+        }
         return true;
     }
 
@@ -252,6 +346,11 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
             return true;
         }
         boolean pasted = LightClipboard.readColour(tag, state, player);
+        // Only onto a lens already fitted: the Clipboard sets a focus, it does not hand out lenses
+        if (tag.contains(LightClipboard.FOCUS) && state.lens()) {
+            setLens(true, Mth.clamp(tag.getInt(LightClipboard.FOCUS), 0, Focus.STEPS - 1));
+            pasted = true;
+        }
         notifyUpdate();
         return pasted;
     }
@@ -272,6 +371,7 @@ public class RotatingBeaconBlockEntity extends KineticBlockEntity
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         state.read(tag);
+        refreshShape();
         power.read(tag);
         rotor.set(tag.getFloat(ANGLE));
         if (!clientPacket) {

@@ -5,6 +5,8 @@ import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.beam.Aim;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
 import com.goldskinmc.lightworks.beam.PanTilt;
+import com.goldskinmc.lightworks.content.FocusedLight;
+import com.goldskinmc.lightworks.content.LensGlide;
 import com.goldskinmc.lightworks.content.LightState;
 import com.goldskinmc.lightworks.compat.DynamicLights;
 import com.goldskinmc.lightworks.content.LightClipboard;
@@ -56,7 +58,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class DirectionalLightBlockEntity extends SmartBlockEntity
         implements BeamLightOwner, BeamSource, TransformableBlockEntity, IHaveGoggleInformation, ClipboardCloneable,
-        LightPower.Powered {
+        LightPower.Powered, FocusedLight {
     /** Head angles written for contraption copies, which cannot see the head. */
     static final String HEAD_YAW = "HeadYaw";
     static final String HEAD_ELEVATION = "HeadElevation";
@@ -65,7 +67,6 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private static final String BOARD_TILT = "BoardTilt";
     private static final String CLIPBOARD_PAN = "Pan";
     private static final String CLIPBOARD_TILT = "Tilt";
-    private static final String CLIPBOARD_FOCUS = "Focus";
     /** How often the beam is re-traced to notice blocks placed or removed in its path. */
     private static final int RETRACE_INTERVAL_TICKS = 5;
 
@@ -109,7 +110,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     @Nullable
     private float[] headAngles;
     /** Client: how far the fitted lens is drawn slid out, last tick and this tick (it glides to its focus); NaN at first. */
-    private float shownSlide = Float.NaN, lastShownSlide = Float.NaN;
+    private final LensGlide glide = new LensGlide();
     /** Headlight on a Sable vehicle, client only: last seen moving the way it points. */
     private boolean leading = true;
     /** The Pan and Tilt boards' last values, or null; used while they still give the stored aim. */
@@ -173,19 +174,12 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
      * changes; -1 without a lens. Copies drawn inside a contraption, which do not tick, show the focus as it is.
      */
     public float lensSlide(float partialTick) {
-        if (!state.lens()) {
-            return -1;
-        }
-        float target = (float) Focus.slide(state.focusStep());
-        if (Float.isNaN(shownSlide)) {
-            return target;
-        }
-        return lastShownSlide + (shownSlide - lastShownSlide) * partialTick;
+        return glide.slide(state, partialTick);
     }
 
     /** Client: true while a fitted lens glides to a new focus, so its drawing moves between ticks. */
     public boolean lensGliding() {
-        return !Float.isNaN(shownSlide) && shownSlide != lastShownSlide;
+        return glide.gliding();
     }
 
     /** The beam's start for drawing: the light's own lens, as {@link #lensDistance()}. */
@@ -197,17 +191,6 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     public double glassDistance(float partialTick) {
         float slide = lensSlide(partialTick);
         return type.lensDistance() + (slide < 0 ? 0 : Focus.GLASS_AHEAD + slide);
-    }
-
-    private void glideLens() {
-        float target = state.lens() ? (float) Focus.slide(state.focusStep()) : 0;
-        if (Float.isNaN(shownSlide)) {
-            shownSlide = target;
-        }
-        lastShownSlide = shownSlide;
-        // The whole travel in about 8 ticks
-        float step = (float) Focus.SLIDE / 8;
-        shownSlide += Math.max(-step, Math.min(step, target - shownSlide));
     }
 
     /**
@@ -452,7 +435,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         refreshShape();
         if (level.isClientSide) {
             followMotion();
-            glideLens();
+            glide.tick(state);
         } else if (power.tick(level, worldPosition, state, true)) {
             setChanged();
             sendData();
@@ -644,7 +627,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         tag.putInt(CLIPBOARD_PAN, aim.pan());
         tag.putInt(CLIPBOARD_TILT, aim.tilt());
         if (state.lens()) {
-            tag.putInt(CLIPBOARD_FOCUS, state.focus());
+            tag.putInt(LightClipboard.FOCUS, state.focus());
         }
         return true;
     }
@@ -664,8 +647,8 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
             setPanTilt(new PanTilt(tag.getInt(CLIPBOARD_PAN), tag.getInt(CLIPBOARD_TILT)));
         }
         // Only onto a lens already fitted: the Clipboard sets a focus, it does not hand out lenses
-        if (tag.contains(CLIPBOARD_FOCUS) && state.lens()) {
-            setLens(true, Mth.clamp(tag.getInt(CLIPBOARD_FOCUS), 0, Focus.STEPS - 1));
+        if (tag.contains(LightClipboard.FOCUS) && state.lens()) {
+            setLens(true, Mth.clamp(tag.getInt(LightClipboard.FOCUS), 0, Focus.STEPS - 1));
         }
         notifyUpdate();
         return true;

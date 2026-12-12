@@ -1,6 +1,7 @@
 package com.goldskinmc.lightworks.content.directional;
 
 import com.goldskinmc.lightworks.beam.Focus;
+import com.goldskinmc.lightworks.content.FocusedLight;
 import com.goldskinmc.lightworks.registry.LightworksItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
@@ -14,9 +15,9 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A Focusing Lens on a Searchlight, Floodlight or Headlight: right-clicked on the light it is fitted (used up outside
- * creative), starting at the light's own cone; sneak + Wrench takes it off first and gives it back; a broken light
- * drops it.
+ * A Focusing Lens on a Searchlight, Floodlight, Headlight or Rotating Beacon ({@link FocusedLight}): right-clicked on
+ * the light it is fitted (one lens, used up outside creative, a beacon's two beams included), starting at the light's
+ * own cone; sneak + Wrench takes it off first and gives it back; a broken light drops it.
  */
 public final class LensFitting {
     private LensFitting() {
@@ -28,7 +29,7 @@ public final class LensFitting {
 
     /** Fits {@code stack} to the light at {@code pos}; passes on anything else, or on a light that has a lens. */
     public static ItemInteractionResult apply(ItemStack stack, Level level, BlockPos pos, @Nullable Player player) {
-        if (!isLens(stack) || !(level.getBlockEntity(pos) instanceof DirectionalLightBlockEntity light)
+        if (!isLens(stack) || !(level.getBlockEntity(pos) instanceof FocusedLight light)
                 || light.lightState().lens()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -46,7 +47,7 @@ public final class LensFitting {
     public static boolean remove(UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        if (!(level.getBlockEntity(pos) instanceof DirectionalLightBlockEntity light) || !light.lightState().lens()) {
+        if (!(level.getBlockEntity(pos) instanceof FocusedLight light) || !light.lightState().lens()) {
             return false;
         }
         if (!level.isClientSide) {
@@ -64,7 +65,7 @@ public final class LensFitting {
     }
 
     /** A light broken with a lens fitted drops the lens. */
-    static void drop(Level level, BlockPos pos, DirectionalLightBlockEntity light) {
+    public static void drop(Level level, BlockPos pos, FocusedLight light) {
         if (!level.isClientSide && light.lightState().lens()) {
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     new ItemStack(LightworksItems.FOCUSING_LENS.get()));

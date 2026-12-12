@@ -18,6 +18,8 @@ import net.minecraft.world.item.Items;
  */
 public final class LightClipboard {
     public static final String KEY = "LightworksLight";
+    /** A fitted lens's focus, pasted only onto a light that has a lens. */
+    public static final String FOCUS = "Focus";
     private static final String COLOUR = "Colour";
 
     private LightClipboard() {

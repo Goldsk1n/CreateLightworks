@@ -106,7 +106,7 @@ public class RotatingBeaconMovement implements MovementBehaviour {
             copy.setContraptionLight(worldLight);
         }
         RotatingBeaconRenderer.renderRotor(poseStack, buffer, Housing.DEFAULT, first.facing(), first.yaw(), first.rgb(),
-                first.beam().brightness() / 15f, worldLight, false);
+                first.beam().brightness() / 15f, first.lensSlide(), worldLight, false);
         poseStack.popPose();
         // The beams themselves are drawn in the world (MovingBeamPass): this is skipped while the contraption is out of view
     }

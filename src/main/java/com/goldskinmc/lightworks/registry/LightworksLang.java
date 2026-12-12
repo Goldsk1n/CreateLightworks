@@ -219,8 +219,8 @@ public final class LightworksLang {
                 behaviour("When crafted with a dye", "Colours the beam. _Wash_ it to undo."),
                 behaviour("When crafted with goggles or a diving or cardboard helmet", "Fits it as a _headlamp_. Craft the headgear alone to take it off."));
         itemTooltip("polished_lens", "A _Glass Pane_ polished with _Sand Paper_. Ring it with _brass_ to make a Focusing Lens.");
-        itemTooltip("focusing_lens", "Fits a _Searchlight_, _Floodlight_ or _Headlight_ to make its beam _narrower_ or _wider_.",
-                action("When R-clicked on a light", "Fits it. Set the focus on the _box on the lens_."),
+        itemTooltip("focusing_lens", "Fits a _Searchlight_, _Floodlight_, _Headlight_ or _Rotating Beacon_ to make its beam _narrower_ or _wider_.",
+                action("When R-clicked on a light", "Fits it. Set the focus on the _box on the lens_, or on a beacon's _base_."),
                 action("Sneak + Wrench on the light", "Takes the lens off again."));
     }
 

@@ -37,6 +37,7 @@ public final class LensReachTooltip {
         lines.add(line(Component.translatable("lightworks.tooltip.lens_reach_both",
                 LightworksBlocks.FLOODLIGHT.get().getName(), LightworksBlocks.HEADLIGHT.get().getName()),
                 LightType.FLOODLIGHT.beam()));
+        lines.add(line(LightworksBlocks.ROTATING_BEACON.get().getName(), LightType.ROTATING_BEACON.beam()));
     }
 
     private static Component line(Component light, ConeFalloff cone) {

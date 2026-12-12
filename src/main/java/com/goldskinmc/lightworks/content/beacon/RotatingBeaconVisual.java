@@ -20,6 +20,9 @@ import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import dev.engine_room.flywheel.lib.model.Models;
 import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
 import dev.engine_room.flywheel.lib.visual.SimpleTickableVisual;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LightTexture;
@@ -46,6 +49,10 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
     private TransformedInstance lens;
     @Nullable
     private TransformedInstance lensCore;
+    /** A fitted Focusing Lens on each of the rotor's lenses (index 0 south, as modelled; 1 north); null without one. */
+    @Nullable
+    private TransformedInstance[] rings, rods, glass, glassCores;
+    private float shownSlide = Float.NaN;
 
     private float shownAngle = Float.NaN;
     private float shownLit = Float.NaN;
@@ -72,6 +79,45 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
         }
     }
 
+    /** The Focusing Lens's rings, rods and glass, made when one is fitted and dropped when it is taken off. */
+    private void focusParts(boolean fitted) {
+        if (fitted == (rings != null)) {
+            return;
+        }
+        if (fitted) {
+            rings = new TransformedInstance[2];
+            rods = new TransformedInstance[2];
+            glass = inContraption ? null : new TransformedInstance[2];
+            boolean cores = !inContraption && Partials.has(RotatingBeaconRenderer.GLASS + "_core");
+            glassCores = cores ? new TransformedInstance[2] : null;
+            for (int side = 0; side < 2; side++) {
+                rings[side] = instance(PartVisuals.body(RotatingBeaconRenderer.RING));
+                rods[side] = instance(PartVisuals.body(RotatingBeaconRenderer.RODS));
+                if (glass != null) {
+                    glass[side] = instance(PartVisuals.lens(RotatingBeaconRenderer.GLASS));
+                }
+                if (glassCores != null) {
+                    glassCores[side] = instance(PartVisuals.lens(RotatingBeaconRenderer.GLASS + "_core"));
+                }
+            }
+        } else {
+            for (TransformedInstance part : focus()) {
+                part.delete();
+            }
+            rings = rods = glass = glassCores = null;
+        }
+    }
+
+    private List<TransformedInstance> focus() {
+        List<TransformedInstance> parts = new ArrayList<>(8);
+        for (TransformedInstance[] set : new TransformedInstance[][] {rings, rods, glass, glassCores}) {
+            if (set != null) {
+                parts.addAll(Arrays.asList(set));
+            }
+        }
+        return parts;
+    }
+
     private TransformedInstance instance(dev.engine_room.flywheel.api.model.Model model) {
         return PartVisuals.instance(instancerProvider(), model);
     }
@@ -79,7 +125,8 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
     @Override
     public void tick(TickableVisual.Context context) {
         followDynamicLight();
-        moving = blockEntity.getSpeed() != 0;
+        // A lens gliding to a new focus moves between ticks too
+        moving = blockEntity.getSpeed() != 0 || blockEntity.lensGliding();
         if (!moving) {
             show(1);
         }
@@ -101,24 +148,32 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
             rebuilt = true;
         }
         float angle = blockEntity.angle(partialTick);
+        float slide = blockEntity.lensSlide(partialTick);
+        boolean focusChanged = (slide >= 0) != (rings != null);
+        focusParts(slide >= 0);
         float lit = inContraption ? -1 : blockEntity.beams()[0].beam().brightness() / 15f;
         int rgb = blockEntity.lightState().rgb(blockEntity.lightType());
         boolean flipped = PartRenderer.lensLit(lit) != PartRenderer.lensLit(shownLit);
         boolean tinted = lit != shownLit || rgb != shownRgb;
         shownLit = lit;
         shownRgb = rgb;
-        if (rebuilt || flipped || angle != shownAngle) {
-            pose(angle);
+        if (rebuilt || focusChanged || flipped || angle != shownAngle || slide != shownSlide) {
+            pose(angle, slide);
             shownAngle = angle;
+            shownSlide = slide;
             relightAll();
         }
-        if (!inContraption && (rebuilt || tinted)) {
+        if (!inContraption && (rebuilt || focusChanged || tinted)) {
             tint(lens, false);
             tint(lensCore, true);
+            for (int side = 0; glass != null && side < 2; side++) {
+                tintGlass(glass[side], false);
+                tintGlass(glassCores == null ? null : glassCores[side], true);
+            }
         }
     }
 
-    private void pose(float angle) {
+    private void pose(float angle, float slide) {
         poseStack.setIdentity();
         poseStack.translate(getVisualPosition().getX(), getVisualPosition().getY(), getVisualPosition().getZ());
         MountFrame.enter(poseStack, blockEntity.facing());
@@ -135,6 +190,43 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
                 lensCore.setZeroTransform().setChanged();
             }
         }
+        if (slide < 0 || rings == null) {
+            return;
+        }
+        for (int side = 0; side < 2; side++) {
+            poseStack.pushPose();
+            RotatingBeaconRenderer.enterLensSide(poseStack, side);
+            if (RotatingBeaconRenderer.enterRods(poseStack, slide)) {
+                rods[side].setTransform(poseStack).setChanged();
+                poseStack.popPose();
+            } else {
+                rods[side].setZeroTransform().setChanged();
+            }
+            poseStack.translate(0, 0, slide);
+            rings[side].setTransform(poseStack).setChanged();
+            if (glass != null) {
+                glass[side].setTransform(poseStack).setChanged();
+            }
+            if (glassCores != null) {
+                if (PartRenderer.lensLit(shownLit)) {
+                    glassCores[side].setTransform(poseStack).setChanged();
+                } else {
+                    glassCores[side].setZeroTransform().setChanged();
+                }
+            }
+            poseStack.popPose();
+        }
+    }
+
+    /** A fitted lens's glass: tinted halfway to white, as on a Searchlight; full-bright while lit, the core only then. */
+    private void tintGlass(@Nullable TransformedInstance part, boolean core) {
+        boolean lit = PartRenderer.lensLit(shownLit);
+        if (part == null || core && !lit) {
+            return;
+        }
+        PartRenderer.lensColour(shownRgb, 0.5f, shownLit, core, colour);
+        part.color(colour[0], colour[1], colour[2]).light(lit ? LightTexture.FULL_BRIGHT : blockLight);
+        part.setChanged();
     }
 
     private void tint(@Nullable TransformedInstance part, boolean core) {
@@ -179,6 +271,14 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
         if (lens != null && !PartRenderer.lensLit(shownLit)) {
             lens.light(blockLight).setChanged();
         }
+        for (TransformedInstance[] set : new TransformedInstance[][] {rings, rods}) {
+            for (int side = 0; set != null && side < 2; side++) {
+                set[side].light(blockLight).setChanged();
+            }
+        }
+        for (int side = 0; glass != null && (inContraption || !PartRenderer.lensLit(shownLit)) && side < 2; side++) {
+            glass[side].light(blockLight).setChanged();
+        }
     }
 
     private void deleteParts() {
@@ -190,12 +290,19 @@ public class RotatingBeaconVisual extends OrientedRotatingVisual<RotatingBeaconB
             lensCore.delete();
         }
         lens = lensCore = null;
+        for (TransformedInstance part : focus()) {
+            part.delete();
+        }
+        rings = rods = glass = glassCores = null;
     }
 
     @Override
     public void collectCrumblingInstances(Consumer<Instance> consumer) {
         super.collectCrumblingInstances(consumer);
         consumer.accept(rotor);
+        for (int side = 0; rings != null && side < 2; side++) {
+            consumer.accept(rings[side]);
+        }
     }
 
     @Override

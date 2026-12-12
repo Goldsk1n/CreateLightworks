@@ -333,12 +333,12 @@ final class LightworksScenes {
                 .withItem(LightworksItems.FOCUSING_LENS.asStack());
         scene.idle(7);
         focus(scene, util, light, true, Focus.PLAIN);
-        scene.overlay().showText(70)
+        scene.overlay().showText(80)
                 .attachKeyFrame()
-                .text("Right-click a Searchlight, Floodlight or Headlight with a Focusing Lens")
+                .text("Right-click a Searchlight, Floodlight, Headlight or Rotating Beacon with a Focusing Lens")
                 .placeNearTarget()
                 .pointAt(lens);
-        scene.idle(80);
+        scene.idle(90);
 
         // Hold right-click on the lens, then its first row: the bubble shows one icon, so the row comes second
         scene.overlay().showControls(lens, Pointing.LEFT, 25).rightClick();

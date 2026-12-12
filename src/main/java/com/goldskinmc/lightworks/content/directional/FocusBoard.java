@@ -3,11 +3,13 @@ package com.goldskinmc.lightworks.content.directional;
 import com.goldskinmc.lightworks.LightworksConfig;
 import com.goldskinmc.lightworks.beam.Focus;
 import com.goldskinmc.lightworks.content.BoardGate;
+import com.goldskinmc.lightworks.content.FocusedLight;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightState;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
@@ -40,12 +42,18 @@ public class FocusBoard extends ScrollValueBehaviour {
 
     private static final Component TITLE = Component.translatable("lightworks.focus");
 
-    private final DirectionalLightBlockEntity light;
+    private final FocusedLight light;
     /** What the hover label was last made from: the focus step and the longest beam. */
     private int labelKey = Integer.MIN_VALUE;
 
+    /** On a Searchlight, Floodlight or Headlight: the box sits on the lens. */
     FocusBoard(DirectionalLightBlockEntity light) {
-        super(TITLE, light, new OnLens(light));
+        this(light, new OnLens(light));
+    }
+
+    /** On any light that takes a lens, at {@code slot} (a Rotating Beacon's base, whose lenses spin). */
+    public <T extends SmartBlockEntity & FocusedLight> FocusBoard(T light, ValueBoxTransform slot) {
+        super(TITLE, light, slot);
         this.light = light;
         onlyActiveWhen(() -> light.lightState().lens());
     }

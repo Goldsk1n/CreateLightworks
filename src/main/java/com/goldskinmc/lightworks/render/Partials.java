@@ -29,6 +29,8 @@ public final class Partials {
             "focusing_lens/searchlight_ring", "focusing_lens/searchlight_rods", "focusing_lens/searchlight_glass", "focusing_lens/searchlight_glass_core",
             "focusing_lens/floodlight_ring", "focusing_lens/floodlight_rods", "focusing_lens/floodlight_glass", "focusing_lens/floodlight_glass_core",
             "focusing_lens/headlight_ring", "focusing_lens/headlight_rods", "focusing_lens/headlight_glass", "focusing_lens/headlight_glass_core",
+            "focusing_lens/rotating_beacon_ring", "focusing_lens/rotating_beacon_rods",
+            "focusing_lens/rotating_beacon_glass", "focusing_lens/rotating_beacon_glass_core",
     };
     private static final Map<String, ModelResourceLocation> MODELS = new LinkedHashMap<>();
     /**
