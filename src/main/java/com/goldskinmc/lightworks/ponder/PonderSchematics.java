@@ -138,7 +138,6 @@ public final class PonderSchematics implements DataProvider {
         lens.fill(Layouts.Lens.PILLAR_FROM, Layouts.Lens.PILLAR_TO, Blocks.STONE_BRICKS.defaultBlockState());
         lens.light(Layouts.Lens.LIGHT, LightworksBlocks.SEARCHLIGHT.getDefaultState(), Direction.NORTH,
                 aimAt(Layouts.Lens.LIGHT, Direction.NORTH, face(Layouts.Lens.TARGET, Direction.UP)));
-        lens.set(Layouts.Lens.LEVER, floorLever());
         all.add(lens);
 
         Schematic edge = new Schematic("edge_light", Layouts.Edge.SIZE, 3);

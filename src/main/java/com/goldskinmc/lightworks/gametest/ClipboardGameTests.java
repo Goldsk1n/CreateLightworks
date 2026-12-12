@@ -113,24 +113,17 @@ public final class ClipboardGameTests {
         DirectionalLightBlockEntity from = helper.getBlockEntity(FROM);
         DirectionalLightBlockEntity to = helper.getBlockEntity(TO);
         DirectionalLightBlockEntity without = helper.getBlockEntity(bare);
-        from.setLens(true, 13, false);
-        to.setLens(true, 2, false);
+        from.setLens(true, 13);
+        to.setLens(true, 2);
         Player player = withClipboard(helper);
 
         copy(helper, player, FROM);
         paste(helper, player, TO);
         paste(helper, player, bare);
-        helper.assertTrue(to.lightState().focus() == 13 && !to.lightState().focusByRedstone(),
-                "pasted focus " + to.lightState().focus() + ", by redstone " + to.lightState().focusByRedstone());
+        helper.assertTrue(to.lightState().focus() == 13, "pasted focus " + to.lightState().focus());
         helper.assertTrue(to.beamShape().coreDegrees() < LightType.FLOODLIGHT.beam().coreDegrees(),
                 "the pasted focus did not narrow the beam: " + to.beamShape().coreDegrees());
         helper.assertTrue(!without.lightState().lens(), "a paste fitted a lens");
-
-        // The redstone mode comes along
-        from.setLens(true, 13, true);
-        copy(helper, player, FROM);
-        paste(helper, player, TO);
-        helper.assertTrue(to.lightState().focusByRedstone(), "the redstone mode did not paste");
 
         // From a light without a lens: the focus stays
         copy(helper, player, bare);

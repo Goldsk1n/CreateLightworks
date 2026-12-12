@@ -56,24 +56,25 @@ public final class LensGameTests {
         DirectionalLightBlockEntity light = searchlight(helper);
         helper.startSequence()
                 .thenExecute(() -> assertCore(helper, light, SEARCHLIGHT_CORE))
-                .thenExecute(() -> light.setLens(true, Focus.PLAIN, false))
+                .thenExecute(() -> light.setLens(true, Focus.PLAIN))
                 .thenExecuteAfter(1, () -> assertCore(helper, light, SEARCHLIGHT_CORE))
-                .thenExecute(() -> light.setLens(true, 15, false))
+                .thenExecute(() -> light.setLens(true, 15))
                 .thenExecuteAfter(1, () -> {
                     assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST);
                     // Its own 64 blocks, or as far as the world's longest beam allows (an older config file keeps 48)
                     helper.assertTrue(light.beamShape().range() == Math.min(Focus.MAX_RANGE, LightworksConfig.maxBeamRange()),
                             "narrowest beam reaches " + light.beamShape().range());
                 })
-                .thenExecute(() -> light.setLens(true, 0, false))
+                .thenExecute(() -> light.setLens(true, 0))
                 .thenExecuteAfter(1, () -> assertCore(helper, light, SEARCHLIGHT_CORE * Focus.WIDEST))
-                .thenExecute(() -> light.setLens(false, 0, false))
+                .thenExecute(() -> light.setLens(false, 0))
                 .thenExecuteAfter(1, () -> assertCore(helper, light, SEARCHLIGHT_CORE))
                 .thenSucceed();
     }
 
+    /** Redstone dims a light with a lens as it dims every light: the focus stays on the box. */
     @GameTest(template = EMPTY, timeoutTicks = 60)
-    public static void signalFocusesInsteadOfDimming(GameTestHelper helper) {
+    public static void signalDimsALightWithALens(GameTestHelper helper) {
         DirectionalLightBlockEntity light = searchlight(helper);
         // A lever on the light's side gives it signal 15, which turns a light without a lens off
         helper.setBlock(LIGHT.east(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL)
@@ -82,10 +83,10 @@ public final class LensGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(light.lightState().signal() == 15,
                         "light reads signal " + light.lightState().signal()))
                 .thenExecute(() -> helper.assertTrue(light.lightState().brightness() == 0, "signal 15 did not dim the light"))
-                .thenExecute(() -> light.setLens(true, Focus.PLAIN, true))
+                .thenExecute(() -> light.setLens(true, Focus.STEPS - 1))
                 .thenExecuteAfter(1, () -> {
-                    helper.assertTrue(light.lightState().brightness() == 15,
-                            "focusing signal dimmed the light to " + light.lightState().brightness());
+                    helper.assertTrue(light.lightState().brightness() == 0,
+                            "signal 15 left the light with a lens at " + light.lightState().brightness());
                     assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST);
                 })
                 .thenSucceed();
@@ -96,7 +97,7 @@ public final class LensGameTests {
     public static void lensIsKeptInSavedData(GameTestHelper helper) {
         DirectionalLightBlockEntity light = searchlight(helper);
         helper.startSequence()
-                .thenExecute(() -> light.setLens(true, 15, false))
+                .thenExecute(() -> light.setLens(true, 15))
                 .thenExecuteAfter(1, () -> {
                     CompoundTag tag = light.saveWithoutMetadata(helper.getLevel().registryAccess());
                     LightState copy = LightState.of(tag);
@@ -134,7 +135,7 @@ public final class LensGameTests {
     public static void brokenLightDropsItsLens(GameTestHelper helper) {
         DirectionalLightBlockEntity light = searchlight(helper);
         helper.startSequence()
-                .thenExecute(() -> light.setLens(true, 12, false))
+                .thenExecute(() -> light.setLens(true, 12))
                 .thenExecuteAfter(1, () -> helper.destroyBlock(LIGHT))
                 .thenExecuteAfter(2, () -> {
                     AABB around = new AABB(helper.absolutePos(LIGHT)).inflate(2);
@@ -167,7 +168,7 @@ public final class LensGameTests {
                 .thenExecute(() -> {
                     FocusBoard board = light.getBehaviour(FocusBoard.TYPE);
                     helper.assertTrue(board != null && !board.isActive(), "the Focus box shows without a lens");
-                    light.setLens(true, Focus.PLAIN, false);
+                    light.setLens(true, Focus.PLAIN);
                 })
                 .thenExecuteAfter(1, () -> {
                     FocusBoard board = light.getBehaviour(FocusBoard.TYPE);
@@ -181,15 +182,7 @@ public final class LensGameTests {
                     helper.assertTrue(!board.testHit(base), "a click on the light's base finds the Focus box");
                     board.setValueSettings(player, new ValueSettings(0, 15), false);
                 })
-                .thenExecuteAfter(1, () -> {
-                    assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST);
-                    light.getBehaviour(FocusBoard.TYPE).setValueSettings(player, new ValueSettings(1, 3), false);
-                })
-                .thenExecuteAfter(1, () -> {
-                    helper.assertTrue(light.lightState().focusByRedstone(), "the redstone row did not hand focus to redstone");
-                    // No signal: the widest focus
-                    assertCore(helper, light, SEARCHLIGHT_CORE * Focus.WIDEST);
-                })
+                .thenExecuteAfter(1, () -> assertCore(helper, light, SEARCHLIGHT_CORE * Focus.NARROWEST))
                 .thenSucceed();
     }
 
@@ -201,9 +194,9 @@ public final class LensGameTests {
         double own = LightType.SEARCHLIGHT.lensDistance();
         helper.startSequence()
                 .thenExecute(() -> assertStart(helper, light, centre, own))
-                .thenExecute(() -> light.setLens(true, 0, false))
+                .thenExecute(() -> light.setLens(true, 0))
                 .thenExecuteAfter(1, () -> assertStart(helper, light, centre, own))
-                .thenExecute(() -> light.setLens(true, 15, false))
+                .thenExecute(() -> light.setLens(true, 15))
                 .thenExecuteAfter(1, () -> assertStart(helper, light, centre, own))
                 .thenSucceed();
     }
@@ -231,10 +224,10 @@ public final class LensGameTests {
         // Checked one tick after each of three changes: the periodic re-trace (every few ticks) cannot meet all three
         int[] steps = {Focus.STEPS - 1, 0, Focus.STEPS - 1};
         var sequence = helper.startSequence()
-                .thenExecute(() -> light.setLens(true, 0, false))
+                .thenExecute(() -> light.setLens(true, 0))
                 .thenExecuteAfter(5, () -> seen.add(beamLights(helper)));
         for (int step : steps) {
-            sequence = sequence.thenExecute(() -> light.setLens(true, step, false))
+            sequence = sequence.thenExecute(() -> light.setLens(true, step))
                     .thenExecuteAfter(1, () -> {
                         var now = beamLights(helper);
                         helper.assertTrue(!now.equals(seen.get(seen.size() - 1)),
@@ -277,7 +270,7 @@ public final class LensGameTests {
                 .thenExecuteAfter(5, mark)
                 .thenExecute(fit)
                 .thenExecuteAfter(1, () -> assertTraced(helper, light, before[0], "fitting", true))
-                .thenExecuteAfter(2, () -> light.setLens(true, Focus.STEPS - 1, false))
+                .thenExecuteAfter(2, () -> light.setLens(true, Focus.STEPS - 1))
                 .thenExecuteAfter(3, mark)
                 .thenExecute(remove)
                 .thenExecuteAfter(1, () -> {

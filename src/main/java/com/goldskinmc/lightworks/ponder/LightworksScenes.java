@@ -266,7 +266,7 @@ final class LightworksScenes {
 
     /**
      * The Focusing Lens: polished from a Glass Pane by a Deployer with Sand Paper, then fitted to a Searchlight, whose
-     * Focus box narrows and widens the beam; its second row hands the focus to redstone; sneak + Wrench takes it off.
+     * Focus box narrows and widens the beam; sneak + Wrench takes it off.
      */
     static void focusingLens(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
@@ -332,7 +332,7 @@ final class LightworksScenes {
         scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick()
                 .withItem(LightworksItems.FOCUSING_LENS.asStack());
         scene.idle(7);
-        focus(scene, util, light, true, Focus.PLAIN, false);
+        focus(scene, util, light, true, Focus.PLAIN);
         scene.overlay().showText(70)
                 .attachKeyFrame()
                 .text("Right-click a Searchlight, Floodlight or Headlight with a Focusing Lens")
@@ -366,39 +366,10 @@ final class LightworksScenes {
                 .pointAt(spot);
         scene.idle(60);
 
-        BlockPos lever = Layouts.Lens.LEVER;
-        scene.world().showSection(util.select().position(lever), Direction.DOWN);
-        scene.idle(15);
-        scene.overlay().showControls(lens, Pointing.LEFT, 25).rightClick();
-        scene.idle(25);
-        scene.overlay().showControls(lens, Pointing.LEFT, 50).showing(REDSTONE_ROW);
-        scene.idle(7);
-        focus(scene, util, light, true, 0, true);
-        scene.overlay().showText(70)
-                .attachKeyFrame()
-                .text("Hold right-click on the lens and pick the ⚡ row")
-                .placeNearTarget()
-                .pointAt(lens);
-        scene.idle(80);
-        scene.world().toggleRedstonePower(util.select().position(lever));
-        scene.effects().indicateRedstone(lever);
-        edit(scene, util, light, DirectionalLightBlockEntity.class, state -> {
-            state.setSignal(15);
-            state.setBrightness(15);
-        });
-        scene.overlay().showText(70)
-                .text("A redstone signal narrows the beam; the light stays lit")
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(lever));
-        scene.idle(80);
-        scene.world().toggleRedstonePower(util.select().position(lever));
-        edit(scene, util, light, DirectionalLightBlockEntity.class, state -> state.setSignal(0));
-        scene.idle(20);
-
         scene.overlay().showControls(lens, Pointing.LEFT, 40).rightClick().whileSneaking()
                 .withItem(AllItems.WRENCH.asStack());
         scene.idle(7);
-        focus(scene, util, light, false, Focus.PLAIN, false);
+        focus(scene, util, light, false, Focus.PLAIN);
         scene.overlay().showText(50)
                 .attachKeyFrame()
                 .text("Sneak + Wrench takes the lens off")
@@ -408,9 +379,8 @@ final class LightworksScenes {
         scene.markAsFinished();
     }
 
-    /** The Focus box's two rows as its board marks them, for Ponder's control bubble. */
+    /** The Focus box's row as its board marks it, for Ponder's control bubble. */
     private static final ScreenElement FOCUS_ROW = new Glyph("◎");
-    private static final ScreenElement REDSTONE_ROW = new Glyph("⚡");
 
     /** A board row's sign drawn twice size in the bubble's 16-pixel icon square. */
     private record Glyph(String text) implements ScreenElement {
@@ -427,12 +397,10 @@ final class LightworksScenes {
         }
     }
 
-    private static void focus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, boolean lens, int step,
-            boolean byRedstone) {
+    private static void focus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, boolean lens, int step) {
         edit(scene, util, light, DirectionalLightBlockEntity.class, state -> {
             state.setLens(lens);
             state.setFocus(step);
-            state.setFocusByRedstone(byRedstone);
         });
     }
 
@@ -440,7 +408,7 @@ final class LightworksScenes {
     private static void slideFocus(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos light, int from, int to) {
         int step = from < to ? 1 : -1;
         for (int value = from + step; value != to + step; value += step) {
-            focus(scene, util, light, true, value, false);
+            focus(scene, util, light, true, value);
             scene.idle(2);
         }
     }

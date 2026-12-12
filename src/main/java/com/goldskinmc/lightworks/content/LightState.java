@@ -27,7 +27,6 @@ public final class LightState {
     private static final String POWER = "Power";
     private static final String LENS = "Lens";
     private static final String FOCUS = "Focus";
-    private static final String FOCUS_BY_REDSTONE = "FocusByRedstone";
     /** Each light type's cone at every focus step, made once. */
     private static final Map<LightType, ConeFalloff[]> FOCUSED = new ConcurrentHashMap<>();
     /** A {@link #powerShare()} of all its light. */
@@ -43,7 +42,6 @@ public final class LightState {
     private int powerShare = FULL_POWER;
     private boolean lens;
     private int focus = Focus.PLAIN;
-    private boolean focusByRedstone;
 
     /**
      * State read from block-entity data, or defaults when there is none: as carried on a contraption or train, where
@@ -155,23 +153,9 @@ public final class LightState {
         this.focus = Math.max(0, Math.min(Focus.STEPS - 1, focus));
     }
 
-    /** True when the redstone signal sets the focus (then it does not dim the light). */
-    public boolean focusByRedstone() {
-        return focusByRedstone;
-    }
-
-    public void setFocusByRedstone(boolean byRedstone) {
-        this.focusByRedstone = byRedstone;
-    }
-
-    /** True while the redstone signal focuses this light rather than dimming it: a lens fitted, its box set so. */
-    public boolean signalFocuses() {
-        return lens && focusByRedstone;
-    }
-
-    /** The focus step the beam has now: the signal's in redstone mode, the box's otherwise; plain without a lens. */
+    /** The focus step the beam has now: the box's with a lens, plain without one. */
     public int focusStep() {
-        return !lens ? Focus.PLAIN : focusByRedstone ? signal : focus;
+        return lens ? focus : Focus.PLAIN;
     }
 
     /**
@@ -211,7 +195,8 @@ public final class LightState {
         tag.remove(POWER);
         tag.remove(LENS);
         tag.remove(FOCUS);
-        tag.remove(FOCUS_BY_REDSTONE);
+        // A redstone focus mode was taken out before release; dev worlds may still carry its key
+        tag.remove("FocusByRedstone");
         if (colour != null) {
             tag.putString(COLOUR, colour.getSerializedName());
         }
@@ -234,9 +219,6 @@ public final class LightState {
         if (focus != Focus.PLAIN) {
             tag.putByte(FOCUS, (byte) focus);
         }
-        if (focusByRedstone) {
-            tag.putBoolean(FOCUS_BY_REDSTONE, true);
-        }
     }
 
     public void read(CompoundTag tag) {
@@ -249,6 +231,5 @@ public final class LightState {
         setPowerShare(tag.contains(POWER) ? tag.getByte(POWER) : FULL_POWER);
         lens = tag.getBoolean(LENS);
         setFocus(tag.contains(FOCUS) ? tag.getByte(FOCUS) : Focus.PLAIN);
-        focusByRedstone = tag.getBoolean(FOCUS_BY_REDSTONE);
     }
 }

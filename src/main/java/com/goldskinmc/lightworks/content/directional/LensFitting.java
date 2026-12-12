@@ -33,7 +33,7 @@ public final class LensFitting {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
-            light.setLens(true, Focus.PLAIN, false);
+            light.setLens(true, Focus.PLAIN);
             if (player == null || !player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
@@ -50,7 +50,7 @@ public final class LensFitting {
             return false;
         }
         if (!level.isClientSide) {
-            light.setLens(false, Focus.PLAIN, false);
+            light.setLens(false, Focus.PLAIN);
             Player player = context.getPlayer();
             ItemStack lens = new ItemStack(LightworksItems.FOCUSING_LENS.get());
             if (player == null) {

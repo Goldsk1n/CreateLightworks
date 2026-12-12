@@ -66,7 +66,6 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     private static final String CLIPBOARD_PAN = "Pan";
     private static final String CLIPBOARD_TILT = "Tilt";
     private static final String CLIPBOARD_FOCUS = "Focus";
-    private static final String CLIPBOARD_FOCUS_BY_REDSTONE = "FocusByRedstone";
     /** How often the beam is re-traced to notice blocks placed or removed in its path. */
     private static final int RETRACE_INTERVAL_TICKS = 5;
 
@@ -212,13 +211,12 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     }
 
     /**
-     * Fits or takes off a lens and sets its focus box: {@code focus} 0 (widest) to 15 (narrowest), {@code byRedstone}
-     * to let the signal focus the light instead. Server; clients follow through the block entity's data.
+     * Fits or takes off a lens and sets its focus box: {@code focus} 0 (widest) to 15 (narrowest). Server; clients
+     * follow through the block entity's data.
      */
-    public void setLens(boolean fitted, int focus, boolean byRedstone) {
+    public void setLens(boolean fitted, int focus) {
         state.setLens(fitted);
         state.setFocus(focus);
-        state.setFocusByRedstone(byRedstone);
         refreshShape();
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -543,8 +541,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
     }
 
     private void refreshBrightness() {
-        // A signal that focuses the light does not dim it as well: it shines at full brightness
-        int brightness = state.signalFocuses() ? 15 : LightworksConfig.brightnessFor(state.signal());
+        int brightness = LightworksConfig.brightnessFor(state.signal());
         if (brightness != state.redstoneBrightness()) {
             state.setBrightness(brightness);
             setChanged();
@@ -610,8 +607,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         LightGoggles.power(tooltip, state, power, level, worldPosition);
         LightGoggles.housing(tooltip, getBlockState());
         if (state.lens()) {
-            LightGoggles.line(tooltip, state.focusByRedstone() ? "focus_redstone" : "focus", ChatFormatting.AQUA,
-                    focusWidth(state.focusStep()));
+            LightGoggles.line(tooltip, "focus", ChatFormatting.AQUA, focusWidth(state.focusStep()));
             LightGoggles.line(tooltip, "reach", ChatFormatting.AQUA, fullLightReach());
         }
         if (type.followsMotion()) {
@@ -639,7 +635,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
 
     /**
      * Colour and aim, as the Pan and Tilt boards show it: relative to the mount, so a row of lights ends up parallel.
-     * With a lens fitted, its focus and whether redstone sets it too; the lens itself is never copied.
+     * With a lens fitted, its focus; the lens itself is never copied.
      */
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
@@ -649,7 +645,6 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         tag.putInt(CLIPBOARD_TILT, aim.tilt());
         if (state.lens()) {
             tag.putInt(CLIPBOARD_FOCUS, state.focus());
-            tag.putBoolean(CLIPBOARD_FOCUS_BY_REDSTONE, state.focusByRedstone());
         }
         return true;
     }
@@ -670,7 +665,7 @@ public class DirectionalLightBlockEntity extends SmartBlockEntity
         }
         // Only onto a lens already fitted: the Clipboard sets a focus, it does not hand out lenses
         if (tag.contains(CLIPBOARD_FOCUS) && state.lens()) {
-            setLens(true, Mth.clamp(tag.getInt(CLIPBOARD_FOCUS), 0, Focus.STEPS - 1), tag.getBoolean(CLIPBOARD_FOCUS_BY_REDSTONE));
+            setLens(true, Mth.clamp(tag.getInt(CLIPBOARD_FOCUS), 0, Focus.STEPS - 1));
         }
         notifyUpdate();
         return true;

@@ -30,19 +30,18 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Focus box of a fitted lens, sitting on the lens and turning with it. Its first row sets the focus, 0 the widest
- * beam to 15 the narrowest; its second hands the focus to the redstone signal, which then focuses the light rather
- * than dimming it. The box shows the beam's width in degrees.
+ * The Focus box of a fitted lens, sitting on the lens and turning with it: 0 the widest beam to 15 the narrowest. The
+ * box shows the beam's width in degrees. (A row handing the focus to redstone was taken out before release, owner,
+ * Dec 12: redstone dims the light as on every light.)
  */
 public class FocusBoard extends ScrollValueBehaviour {
     public static final BehaviourType<FocusBoard> TYPE = new BehaviourType<>("lightworks_focus");
     private static final Component SET = Component.literal("◎").withStyle(ChatFormatting.BOLD);
-    private static final Component REDSTONE = Component.literal("⚡").withStyle(ChatFormatting.BOLD);
 
     private static final Component TITLE = Component.translatable("lightworks.focus");
 
     private final DirectionalLightBlockEntity light;
-    /** What the hover label was last made from: the focus step, whether redstone sets it, and the longest beam. */
+    /** What the hover label was last made from: the focus step and the longest beam. */
     private int labelKey = Integer.MIN_VALUE;
 
     FocusBoard(DirectionalLightBlockEntity light) {
@@ -62,11 +61,11 @@ public class FocusBoard extends ScrollValueBehaviour {
             return;
         }
         LightState state = light.lightState();
-        int key = (state.focusStep() * 2 + (state.focusByRedstone() ? 1 : 0)) * 100 + LightworksConfig.maxBeamRange();
+        int key = state.focusStep() * 1000 + LightworksConfig.maxBeamRange();
         if (key != labelKey) {
             labelKey = key;
-            setLabel(Component.translatable(state.focusByRedstone() ? "lightworks.focus.hover_redstone" : "lightworks.focus.hover",
-                    light.focusWidth(state.focusStep()), light.fullLightReach()));
+            setLabel(Component.translatable("lightworks.focus.hover", light.focusWidth(state.focusStep()),
+                    light.fullLightReach()));
         }
     }
 
@@ -113,14 +112,14 @@ public class FocusBoard extends ScrollValueBehaviour {
 
     @Override
     public ValueSettingsBoard createBoard(Player player, BlockHitResult hitResult) {
-        return new ValueSettingsBoard(TITLE, Focus.STEPS - 1, 4, ImmutableList.of(SET, REDSTONE),
+        return new ValueSettingsBoard(TITLE, Focus.STEPS - 1, 4, ImmutableList.of(SET),
                 new ValueSettingsFormatter(this::formatSettings));
     }
 
     @Override
     public ValueSettings getValueSettings() {
         LightState state = light.lightState();
-        return new ValueSettings(state.focusByRedstone() ? 1 : 0, state.focus());
+        return new ValueSettings(0, state.focus());
     }
 
     @Override
@@ -128,28 +127,17 @@ public class FocusBoard extends ScrollValueBehaviour {
         if (settings.equals(getValueSettings())) {
             return;
         }
-        light.setLens(true, settings.value(), settings.row() == 1);
+        light.setLens(true, settings.value());
         playFeedbackSound(this);
     }
 
-    /**
-     * What the box itself shows: the width, or in redstone mode the sign and the signal it follows. Create fits the text
-     * to the box, so "by redstone" came out too small to read.
-     */
+    /** What the box itself shows: the beam's width. */
     @Override
     public String formatValue() {
-        LightState state = light.lightState();
-        if (state.focusByRedstone()) {
-            return REDSTONE.getString() + state.focusStep();
-        }
         return formatSettings(getValueSettings()).getString();
     }
 
     private MutableComponent formatSettings(ValueSettings settings) {
-        if (settings.row() == 1) {
-            return Component.empty().append(REDSTONE).append(" ")
-                    .append(Component.translatable("lightworks.focus.redstone"));
-        }
         return Component.empty().append(SET).append(" " + light.focusWidth(settings.value()) + "°");
     }
 

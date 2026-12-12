@@ -55,7 +55,7 @@ public final class LensMovingGameTests {
         helper.setBlock(bearingPos, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BearingBlock.FACING, Direction.UP));
         helper.setBlock(lightPos, LightworksBlocks.SEARCHLIGHT.getDefaultState().setValue(DirectionalLightBlock.FACING, Direction.UP));
         DirectionalLightBlockEntity light = helper.getBlockEntity(lightPos);
-        light.setLens(true, Focus.STEPS - 1, false);
+        light.setLens(true, Focus.STEPS - 1);
         double narrow = SEARCHLIGHT_CORE * Focus.NARROWEST;
         helper.startSequence()
                 // Turned, a bearing assembles; stopped, it puts the blocks back, as for a player
