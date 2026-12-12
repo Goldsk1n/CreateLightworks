@@ -50,11 +50,12 @@
   each frame. Against 1.2.0, with LambDynamicLights: a hundred lit Floodlights seen from above took 9.9 ms a frame
   instead of 16.3, and standing among them 9.2 instead of 15.1; fifty lit Floodlights 4.6 instead of 7.6; fifty turning
   Rotating Beacons now cost 0.1 ms a frame instead of 2.0, and fifty sweeping Pan-Tilt Heads with a Searchlight each 0.2
-  instead of 2.6. Placed lights also do their periodic re-trace and surface search on ticks of their own rather than all
-  on the same one: 50 Floodlights placed together made one server tick in forty take 36 ms, now 2.5 ms at worst. A big
-  block change far from any light (an explosion, a contraption assembling) no longer makes every light in the world find
-  its lit faces again at once. Where Flywheel is off (its setting, some shader packs, Ponder) the bodies are drawn as
-  before.
+  instead of 2.6. With Sodium, the hundred Floodlights took 3.8 ms a frame instead of 8.9 seen from above and 2.6
+  instead of 8.7 looking away from them. Placed lights also do their periodic re-trace and surface search on ticks of
+  their own rather than all on the same one: 50 Floodlights placed together made one server tick in forty take 36 ms,
+  now 2.5 ms at worst. A big block change far from any light (an explosion, a contraption assembling) no longer makes
+  every light in the world find its lit faces again at once. Where Flywheel is off (its setting, some shader packs,
+  Ponder) the bodies are drawn as before.
 
 ### Configs
 
