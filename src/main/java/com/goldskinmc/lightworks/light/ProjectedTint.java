@@ -1159,6 +1159,36 @@ public final class ProjectedTint {
         return SPOT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
     }
 
+    /**
+     * How many times stronger a spot must be to make up for the block light a lens keeps from spilling round it
+     * ({@code ConeFalloff.spill}). A spot brightens in proportion to what it falls on, and that is lit by the capped
+     * light, so a narrowed beam's spot came out darker than a plain one's (owner, Dec 12: 159 against 209 on a grey
+     * wall). The two light levels are read through the lightmap's curve at the player's brightness setting.
+     *
+     * @param full     the block light the beam would leave without the cap
+     * @param capped   what it leaves
+     * @param strength the spot's own strength, 0 to 1
+     */
+    public static float spillMakeUp(Level level, double full, double capped, float strength) {
+        if (capped >= full - 1e-3 || strength <= 0) {
+            return 1;
+        }
+        float ambient = level.dimensionType().ambientLight();
+        double gamma = Minecraft.getInstance().options.gamma().get();
+        double ratio = lightmap(full, ambient, gamma) / Math.max(0.02, lightmap(capped, ambient, gamma));
+        double spot = SPOT_STRENGTH * strength;
+        return (float) Math.max(1, ((1 + spot) * ratio - 1) / spot);
+    }
+
+    /** About what Minecraft's lightmap gives a block light level, by night: its curve, the brightness setting, its last mix. */
+    private static double lightmap(double light, float ambient, double gamma) {
+        double f = Math.max(0, Math.min(15, light)) / 15.0;
+        double curve = f / (4 - 3 * f);
+        curve += (1 - curve) * ambient;
+        double lifted = 1 - Math.pow(1 - curve, 4);
+        return (curve + (lifted - curve) * gamma) * 0.96 + 0.03;
+    }
+
     /** Not by day: there is no darkness for a stand-in spot to light. */
     private float standInAmount(float day) {
         return SPOT_STRENGTH * dyeLevel * strength * (1 - day * skyExposure);

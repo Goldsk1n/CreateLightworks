@@ -794,8 +794,11 @@ public final class ClientBeam {
             spotLayer.clear();
         } else {
             spotLayer.live(at.moving() ? shape : null, lensHalf, margin);
+            // A lens that keeps light from spilling round the spot dims what the spot brightens: it makes up for that
+            float spotStrength = lit == null ? strength : strength * ProjectedTint.spillMakeUp(level,
+                    lit.light() * brightness / 15.0, shape.spillOf(lit.light()) * brightness / 15.0, strength);
             spotLayer.spot(level, at.origin(), at.direction(), at.sideHint(), shape, lensHalf, ends, tintRgb < 0 ? WHITE_SPOT : tintRgb,
-                    strength, at.moving(), at.moving() && !DynamicLights.present(), glowCentre, glowRadius);
+                    spotStrength, at.moving(), at.moving() && !DynamicLights.present(), glowCentre, glowRadius);
         }
         paintVehicle(level, at, tintRgb, strength, glowCentre, glowRadius);
         if (at.moving()) {
