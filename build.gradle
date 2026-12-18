@@ -225,8 +225,9 @@ dependencies {
         localRuntime "dev.ryanhcode.sable:sable-sable_rapier-${minecraft_version}:${sable_version}"
         localRuntime "foundry.veil:veil-neoforge-${minecraft_version}:${veil_version}"
 
-        if (devLdl && 'sable-dynamic-lights' in devConflicts) {
-            // The bridge asks for mod id lambdynlights, which only the release jar has (it nests the API and runtime)
+        if (devLdl && ('sable-dynamic-lights' in devConflicts || 'contraption-lights-compat' in devConflicts)) {
+            // The bridge asks for mod id lambdynlights, which only the release jar has (it nests the API and runtime);
+            // Contraption Lights looks for that id too, and lights nothing without it
             localRuntime("maven.modrinth:lambdynamiclights:${ldl_release_version}") { transitive = false }
         } else if (devLdl) {
             localRuntime("dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${ldl_version}") {
@@ -272,6 +273,9 @@ dependencies {
     if (runProfile == 'latest') {
         def conflictMods = [
                 'contraption-lights'   : ["maven.modrinth:contraption-lights:${contraption_lights_version}"],
+                // Contraption Lights Compat: coloured contraption light for other mods' blocks (asked on Modrinth, Dec 18)
+                'contraption-lights-compat': ["maven.modrinth:contraption-lights:${contraption_lights_version}",
+                                              "maven.modrinth:contraption-lights-compat:${contraption_lights_compat_version}"],
                 'create-train-lights'  : ["maven.modrinth:create-train-lights:${create_train_lights_version}",
                                           "maven.modrinth:architectury-api:${architectury_version}"],
                 'create-dynamic-lights': ["maven.modrinth:create-dynamic-lights:${create_dynamic_lights_version}",
