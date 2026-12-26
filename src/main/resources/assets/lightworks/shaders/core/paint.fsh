@@ -4,6 +4,7 @@
 // A thin face lit both ways (a plant) has 2 added to u: its paint keeps only the constant part of the layers' polygon
 // offset. The part that grows with the slant pulled the paint of a plant's farther plane in front of the nearer one
 // where the two cross, so seen at a slant the far blades' pattern showed over the near blades.
+// Alpha 0 asks for the texture's own colour times the given one (light on a vehicle's blocks), grey where none is known.
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 
@@ -19,9 +20,13 @@ void main() {
     if (thin) {
         uv.x -= 2.0;
     }
-    if (uv.x >= 0.0 && texture(Sampler0, uv).a < 0.1) {
+    vec4 texel = uv.x >= 0.0 ? texture(Sampler0, uv) : vec4(0.5, 0.5, 0.5, 1.0);
+    if (texel.a < 0.1) {
         discard;
     }
     gl_FragDepth = thin ? gl_FragCoord.z + slope : gl_FragCoord.z;
     fragColor = vertexColor * ColorModulator;
+    if (vertexColor.a < 0.5) {
+        fragColor.rgb *= texel.rgb;
+    }
 }

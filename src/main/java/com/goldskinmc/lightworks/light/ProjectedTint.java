@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.Lightworks;
 import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.beam.BeamFrame;
 import com.goldskinmc.lightworks.beam.ConeFalloff;
+import com.goldskinmc.lightworks.beam.LightColour;
 import com.goldskinmc.lightworks.beam.LightMix;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.host.SableHost;
@@ -171,6 +172,20 @@ public final class ProjectedTint {
             GlStateManager.DestFactor.ONE, true);
     private static final RenderType DIRECT_STILL = layer("lightworks_direct_still", GlStateManager.SourceFactor.ONE,
             GlStateManager.DestFactor.ONE, true);
+    /**
+     * Adds light to what is dark and little to what is bright already, so a vehicle lit by its own lamps, or by a mod that
+     * gives vehicles dynamic light, is not lit twice over ({@link #light}).
+     */
+    private static final RenderType LIGHT = layer("lightworks_vehicle_light", GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+            GlStateManager.DestFactor.ONE, false);
+    private static final RenderType LIGHT_STILL = layer("lightworks_vehicle_light_still",
+            GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE, true);
+    /** How far before its landing the light a beam spills on a vehicle is seen from, in blocks. */
+    private static final double SPILL_SEEN_FROM = 2.5;
+    /** How far a moving beam's spilled light reaches on a vehicle at most, in blocks: its faces are found every few ticks. */
+    private static final double MAX_SPILL_MOVING = 9;
+    /** Off ({@code -Dlightworks.noVehicleLight=true}), vehicles get only colour and spot, as before Dec 26, for comparisons. */
+    public static volatile boolean vehicleLight = !Boolean.getBoolean("lightworks.noVehicleLight");
     /** The largest share of a spot's light a face takes by the way it faces ({@link #wallShare}): kept colours stay under 1. */
     private static final float MOST_WALL_SHARE = Math.max(1, Math.max(NORTH_SOUTH_SPOT, EAST_WEST_SPOT));
     /** Still tints holding buffers on the graphics card, released once they no longer draw. */
@@ -315,6 +330,17 @@ public final class ProjectedTint {
     private float skyExposure;
     /** A {@linkplain #spot spot}: brightens its faces rather than joining the mix of colours. */
     private boolean brightens;
+    /** The {@linkplain #light light} itself on a vehicle's blocks, drawn before colours and spots. */
+    private boolean lights;
+    /** Whether that light's beam moves: its faces are then written every frame rather than kept. */
+    private boolean lightMoves;
+    /** The blocks a {@linkplain #spot spot} was last found on, for the {@linkplain #light light} of the same beam. */
+    @Nullable
+    private LongOpenHashSet litBlocks;
+    /** The lightmap colours the kept faces were written with ({@link #lightColoursVersion}). */
+    private int stillLightColours;
+    /** Per face of such a light: what its texture is multiplied by, red, green and blue: its tint and the game's shading. */
+    private float[] faceShades = new float[0];
     /** A spot with no dynamic light under it, which has to stand in for one. */
     private boolean standsIn;
     /** The colour's brightest channel, 0 to 1: a dark dye gives a faint spot. */
@@ -361,7 +387,7 @@ public final class ProjectedTint {
             regions.add(new Region(glowCentre, radius));
             sources.add(new Source(glowCentre, glowFalloff(glowCentre, radius, GLOW_WEIGHT), NOT_SHARED));
         }
-        if (!project(level, litBlocks(level, ends, beam, maxFaces), regions, sources, maxFaces)) {
+        if (!project(level, litBlocks(level, ends, beam, maxFaces, false), regions, sources, maxFaces)) {
             faces = 0;
         }
         relight(origin, axis, sideHint, false);
@@ -385,6 +411,16 @@ public final class ProjectedTint {
             seen.clear();
         }
         SEEN_THIN.clear();
+    }
+
+    /** Block light round {@code landing}: {@code spill} (0 to 15) there, none from {@code radius} blocks away. */
+    private static Falloff spillFalloff(Vec3 landing, double radius, double spill) {
+        return (x, y, z) -> {
+            double dx = x - landing.x;
+            double dy = y - landing.y;
+            double dz = z - landing.z;
+            return (float) (spill / 15 * Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / radius));
+        };
     }
 
     /** 1 well inside the limit, down to 0 at it. */
@@ -418,11 +454,50 @@ public final class ProjectedTint {
             regions.add(new Region(glowCentre, radius));
             sources.add(new Source(glowCentre, glowFalloff(glowCentre, radius, GLOW_WEIGHT), NOT_SHARED));
         }
-        if (!project(level, litBlocks(level, ends, beam, maxFaces), regions, sources, maxFaces)) {
+        litBlocks = litBlocks(level, ends, beam, maxFaces, false);
+        if (!project(level, litBlocks, regions, sources, maxFaces)) {
             faces = 0;
         }
         relight(origin, axis, sideHint, false);
         show(level, inFrontOf(ends.get(0), origin), rgb, brightness * limitFade(maxFaces));
+    }
+
+    /**
+     * Lights the blocks of a Sable vehicle a beam lands on, as Minecraft's block light lights the world's: no light block
+     * reaches a vehicle's blocks, and the colour and spot only change what is already seen, so an unlit vehicle stayed
+     * nearly black in the beam, all black with True Darkness (Discord, Dec 22). Each face shows its own texture, by the
+     * lightmap's colour for its light: the beam's in its square, and round where it lands the light it spills.
+     *
+     * @param spot       this beam's {@linkplain #spot spot}, just found: the light is on the same blocks
+     * @param landing    where the beam's centre landed, just in front of the face
+     * @param spill      the block light the beam leaves there, 0 to 15
+     * @param brightness 0 to 1
+     * @param fade       how far a distant moving light has faded, 1 for not at all
+     */
+    void light(Level level, Vec3 origin, Vec3 axis, ConeFalloff shape, double lensHalf, List<Vec3> ends,
+            ProjectedTint spot, Vec3 landing, double spill, float brightness, float fade, boolean moving) {
+        brightens = true;
+        lights = true;
+        lightMoves = moving;
+        int maxFaces = moving ? MAX_FACES_MOVING : MAX_FACES_FIXED;
+        Source square = beamSource(origin, axis, null, shape, lensHalf, moving);
+        Source beam = new Source(origin, (x, y, z) -> brightness * square.falloff().at(x, y, z), square.cellBits());
+        LongOpenHashSet lit = spot.litBlocks != null ? spot.litBlocks : litBlocks(level, ends, beam, maxFaces, true);
+        // Seen from a little nearer the lamp: from the landing itself, whatever stands out from the wall showed it no face
+        Vec3 back = origin.subtract(landing);
+        Vec3 from = landing.add(back.normalize().scale(Math.min(SPILL_SEEN_FROM, back.length() / 2)));
+        double radius = Math.min(moving ? MAX_SPILL_MOVING : MAX_RADIUS, spill);
+        boolean fits = false;
+        // Too much of a big vehicle within reach: the light round the square draws in, and the square itself keeps its light
+        for (int tries = 0; tries < 3 && radius > 1 && !fits; tries++, radius *= 0.6) {
+            fits = project(level, lit, List.of(new Region(landing, radius)),
+                    List.of(beam, new Source(from, spillFalloff(landing, radius, spill), NOT_SHARED)), maxFaces)
+                    && limitFade(maxFaces) >= 1;
+        }
+        if (!fits && !project(level, lit, List.of(), List.of(beam), maxFaces)) {
+            faces = 0;
+        }
+        show(level, inFrontOf(ends.get(0), origin), 0xFFFFFF, fade * limitFade(maxFaces));
     }
 
     /**
@@ -495,7 +570,8 @@ public final class ProjectedTint {
      * The blocks with a face in a beam's light: spreads from where its rays landed, across blocks that have one,
      * so it covers the whole lit shape however slanted the surface. Stops soon after {@code maxFaces} blocks.
      */
-    private static LongOpenHashSet litBlocks(Level level, List<Vec3> ends, Source beam, int maxFaces) {
+    private static LongOpenHashSet litBlocks(Level level, List<Vec3> ends, Source beam, int maxFaces,
+            boolean textured) {
         LongOpenHashSet lit = new LongOpenHashSet();
         LongOpenHashSet visited = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
@@ -506,7 +582,7 @@ public final class ProjectedTint {
         BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
         while (!queue.isEmpty() && lit.size() <= maxFaces) {
             pos.set(queue.dequeueLong());
-            if (level.isLoaded(pos) && hasLitFace(level, pos, neighbour, beam)) {
+            if (level.isLoaded(pos) && hasLitFace(level, pos, neighbour, beam, textured)) {
                 lit.add(pos.asLong());
                 enqueueAround(pos, visited, queue);
             }
@@ -527,8 +603,9 @@ public final class ProjectedTint {
         }
     }
 
-    private static boolean hasLitFace(Level level, BlockPos pos, BlockPos.MutableBlockPos neighbour, Source source) {
-        for (PaintFace face : faces(level, pos)) {
+    private static boolean hasLitFace(Level level, BlockPos pos, BlockPos.MutableBlockPos neighbour, Source source,
+            boolean textured) {
+        for (PaintFace face : faces(level, pos, textured)) {
             if (!face.facesLight(source.position(), face.centre(pos)) || coveredByNeighbour(level, pos, face, neighbour)) {
                 continue;
             }
@@ -549,9 +626,11 @@ public final class ProjectedTint {
      * the faces the model draws there ({@link ModelFaces}), but none for leaves and plants while they may sway; for one its
      * renderer draws (chests, beds), its boxes' faces from a list ({@link #boxes}); none for the rest.
      */
-    private static List<PaintFace> faces(Level level, BlockPos pos) {
+    private static List<PaintFace> faces(Level level, BlockPos pos, boolean textured) {
         BlockState state = level.getBlockState(pos);
-        if (state.isSolidRender(level, pos)) {
+        // To light a vehicle's blocks a full block's textures are needed too (light)
+        if (state.isSolidRender(level, pos) && !(textured && modelFaces
+                && state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL)) {
             return FULL_BLOCK_FACES;
         }
         if (modelFaces) {
@@ -814,13 +893,20 @@ public final class ProjectedTint {
             int reach = (int) Math.ceil(region.radius());
             BlockPos middle = BlockPos.containing(region.centre());
             double limit = (region.radius() + 1) * (region.radius() + 1);
+            if (lights) {
+                // A vehicle leaves most of this space empty: only sections with blocks in them are looked through
+                if (!projectSections(level, middle, reach, region.centre(), limit, seen, sources, neighbour, lighting, maxFaces)) {
+                    return false;
+                }
+                continue;
+            }
             for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach),
                     middle.offset(reach, reach, reach))) {
                 if (faces >= maxFaces) {
                     return false;
                 }
                 if (Vec3.atCenterOf(pos).distanceToSqr(region.centre()) > limit || !seen.add(pos.asLong())
-                        || faces(level, pos).isEmpty()) {
+                        || faces(level, pos, lights).isEmpty()) {
                     continue;
                 }
                 projectBlock(level, pos, sources, neighbour, lighting);
@@ -829,9 +915,48 @@ public final class ProjectedTint {
         return true;
     }
 
+    private boolean projectSections(Level level, BlockPos middle, int reach, Vec3 centre, double limit, LongOpenHashSet seen,
+            List<Source> sources, BlockPos.MutableBlockPos neighbour, List<Falloff> lighting, int maxFaces) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int sx = middle.getX() - reach >> 4; sx <= middle.getX() + reach >> 4; sx++) {
+            for (int sz = middle.getZ() - reach >> 4; sz <= middle.getZ() + reach >> 4; sz++) {
+                if (!level.hasChunk(sx, sz)) {
+                    continue;
+                }
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(sx, sz);
+                int lowest = Math.max(chunk.getMinSection(), middle.getY() - reach >> 4);
+                int highest = Math.min(chunk.getMaxSection() - 1, middle.getY() + reach >> 4);
+                for (int sy = lowest; sy <= highest; sy++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
+                    if (section.hasOnlyAir()) {
+                        continue;
+                    }
+                    for (int i = 0; i < 4096; i++) {
+                        int x = i & 15;
+                        int y = i >> 8;
+                        int z = i >> 4 & 15;
+                        pos.set((sx << 4) + x, (sy << 4) + y, (sz << 4) + z);
+                        double dx = pos.getX() + 0.5 - centre.x;
+                        double dy = pos.getY() + 0.5 - centre.y;
+                        double dz = pos.getZ() + 0.5 - centre.z;
+                        if (dx * dx + dy * dy + dz * dz > limit || section.getBlockState(x, y, z).isAir()
+                                || !seen.add(pos.asLong())) {
+                            continue;
+                        }
+                        if (faces >= maxFaces) {
+                            return false;
+                        }
+                        projectBlock(level, pos, sources, neighbour, lighting);
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     private void projectBlock(Level level, BlockPos pos, List<Source> sources, BlockPos.MutableBlockPos neighbour,
             List<Falloff> lighting) {
-        List<PaintFace> blockFaces = faces(level, pos);
+        List<PaintFace> blockFaces = faces(level, pos, lights);
         // Which part of the block each face is, per side, so a block's faces each have their own place in the mix
         int[] partsPerSide = new int[Direction.values().length];
         for (PaintFace face : blockFaces) {
@@ -1033,6 +1158,16 @@ public final class ProjectedTint {
             faceNormals[faces * 3 + 1] = (float) face.ny();
             faceNormals[faces * 3 + 2] = (float) face.nz();
             faceShare[faces] = share;
+            if (lights) {
+                if (faceShades.length <= faces * 3) {
+                    faceShades = Arrays.copyOf(faceShades, faceNormals.length);
+                }
+                float shade = Minecraft.getInstance().level == null ? 1
+                        : Minecraft.getInstance().level.getShade(side, !face.litBothWays());
+                faceShades[faces * 3] = shade * (face.tint() >> 16 & 0xFF) / 255f;
+                faceShades[faces * 3 + 1] = shade * (face.tint() >> 8 & 0xFF) / 255f;
+                faceShades[faces * 3 + 2] = shade * (face.tint() & 0xFF) / 255f;
+            }
             faces++;
         }
     }
@@ -1092,6 +1227,25 @@ public final class ProjectedTint {
                 tint.frameShown = tint.prepare(camera, partialTick);
             }
             ClientBeam.relightMoving(partialTick);
+            // First, as block light is there before colours and spots; vanilla's shader cannot stand in for ours here
+            if (paintShader != null && vehicleLight) {
+                drawNow(LIGHT, out -> {
+                    for (ProjectedTint tint : ACTIVE) {
+                        float amount = tint.lightAmount(day);
+                        if (tint.frameShown && !tint.still() && amount > 0.01f) {
+                            tint.drawLight(out, pose, amount);
+                        }
+                    }
+                });
+                blockLightColours();
+                for (ProjectedTint tint : ACTIVE) {
+                    if (tint.lights && tint.frameShown && tint.still()
+                            && (tint.stillStale || tint.stillLightColours != lightColoursVersion)) {
+                        tint.buildStill();
+                    }
+                }
+                drawStill(LIGHT_STILL, pose, tint -> tint.lights ? tint.stillSpot : null, tint -> tint.lightAmount(day), 0.01f);
+            }
             long mixStart = Timer.start();
             List<ProjectedTint> mixing = new ArrayList<>();
             it.unimi.dsi.fastutil.floats.FloatArrayList amounts = new it.unimi.dsi.fastutil.floats.FloatArrayList();
@@ -1122,7 +1276,7 @@ public final class ProjectedTint {
             Timer.TINT_MIX.stop(mixStart);
             releaseStill();
             for (ProjectedTint tint : ACTIVE) {
-                if (tint.brightens && tint.frameShown && tint.still() && tint.stillStale) {
+                if (tint.brightens && !tint.lights && tint.frameShown && tint.still() && tint.stillStale) {
                     tint.buildStill();
                 }
             }
@@ -1155,8 +1309,12 @@ public final class ProjectedTint {
         Timer.TINT.stop(start);
     }
 
+    private float lightAmount(float day) {
+        return lights ? strength * (1 - day * skyExposure) : 0;
+    }
+
     private float spotAmount(float day) {
-        return SPOT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
+        return lights ? 0 : SPOT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
     }
 
     /**
@@ -1191,11 +1349,11 @@ public final class ProjectedTint {
 
     /** Not by day: there is no darkness for a stand-in spot to light. */
     private float standInAmount(float day) {
-        return SPOT_STRENGTH * dyeLevel * strength * (1 - day * skyExposure);
+        return lights ? 0 : SPOT_STRENGTH * dyeLevel * strength * (1 - day * skyExposure);
     }
 
     private float directAmount(float day) {
-        return DIRECT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
+        return lights ? 0 : DIRECT_STRENGTH * dyeLevel * strength * (1 - DAY_FADE * day * skyExposure);
     }
 
     /**
@@ -1206,13 +1364,16 @@ public final class ProjectedTint {
 
     /** A spot whose faces keep their light from frame to frame: a fixed light's, also on a vehicle. */
     private boolean still() {
-        return liveShape == null && !writeEveryFrame;
+        return liveShape == null && !(lights && lightMoves) && !writeEveryFrame;
     }
 
     /** Writes this still spot's faces into its two buffers at full strength, the wall shares in for the brightening one. */
     private void buildStill() {
         stillSpot = upload(stillSpot, true);
-        stillDirect = upload(stillDirect, false);
+        if (!lights) {
+            stillDirect = upload(stillDirect, false);
+        }
+        stillLightColours = lightColoursVersion;
         stillStale = false;
         if (stillSpot != null || stillDirect != null) {
             STILL.add(this);
@@ -1264,6 +1425,15 @@ public final class ProjectedTint {
     }
 
     private void stillCorner(VertexConsumer out, int i, float light) {
+        if (lights) {
+            float[] lightmap = blockLightColours();
+            int at = Math.round(Math.max(0, Math.min(1, corners[i + 3])) * LIGHT_STEPS) * 3;
+            int f = i / FLOATS_PER_FACE * 3;
+            out.addVertex(corners[i], corners[i + 1], corners[i + 2]).setUv(uvs[i / 2], uvs[i / 2 + 1])
+                    .setColor(lightmap[at] * faceShades[f], lightmap[at + 1] * faceShades[f + 1],
+                            lightmap[at + 2] * faceShades[f + 2], 0f);
+            return;
+        }
         float k = light * corners[i + 3];
         out.addVertex(corners[i], corners[i + 1], corners[i + 2]).setUv(uvs[i / 2], uvs[i / 2 + 1])
                 .setColor(k * red, k * green, k * blue, 1f);
@@ -1428,6 +1598,60 @@ public final class ProjectedTint {
                 }
             }
         }
+    }
+
+    /** The light on a vehicle's faces: each corner's light through the lightmap, times the face's tint and shading. */
+    private void drawLight(VertexConsumer out, Matrix4f fromCamera, float amount) {
+        Matrix4f pose = new Matrix4f(fromCamera).mul(framePose);
+        float[] lightmap = blockLightColours();
+        int row = GRID + 1;
+        for (int f = 0; f < faces; f++) {
+            if (!facesCamera(f)) {
+                continue;
+            }
+            int base = f * FLOATS_PER_FACE;
+            int step = faceEven[f] ? GRID : 1;
+            for (int a = 0; a < GRID; a += step) {
+                for (int b = 0; b < GRID; b += step) {
+                    lightCorner(out, pose, f, base + (a * row + b) * 4, amount, lightmap);
+                    lightCorner(out, pose, f, base + ((a + step) * row + b) * 4, amount, lightmap);
+                    lightCorner(out, pose, f, base + ((a + step) * row + b + step) * 4, amount, lightmap);
+                    lightCorner(out, pose, f, base + (a * row + b + step) * 4, amount, lightmap);
+                }
+            }
+        }
+    }
+
+    /** Alpha 0 tells the paint shader to multiply the colour by the block's texture. */
+    private void lightCorner(VertexConsumer out, Matrix4f pose, int f, int i, float amount, float[] lightmap) {
+        int at = Math.round(Math.max(0, Math.min(1, corners[i + 3])) * LIGHT_STEPS) * 3;
+        out.addVertex(pose, corners[i], corners[i + 1], corners[i + 2]).setUv(uvs[i / 2], uvs[i / 2 + 1])
+                .setColor(amount * lightmap[at] * faceShades[f * 3], amount * lightmap[at + 1] * faceShades[f * 3 + 1],
+                        amount * lightmap[at + 2] * faceShades[f * 3 + 2], 0f);
+    }
+
+    /** Steps from no block light to 15 in {@link #blockLightColours}. */
+    private static final int LIGHT_STEPS = 120;
+    private static final float[] LIGHT_COLOURS = new float[(LIGHT_STEPS + 1) * 3];
+    /** Counts the times {@link #blockLightColours} changed, with the brightness setting or the dimension. */
+    private static int lightColoursVersion;
+    private static float lightColoursAmbient = Float.NaN;
+    private static double lightColoursGamma = Double.NaN;
+
+    /** What Minecraft's lightmap adds for block light alone, red, green and blue per step, at the player's brightness setting. */
+    private static float[] blockLightColours() {
+        Level level = Minecraft.getInstance().level;
+        float ambient = level == null ? 0 : level.dimensionType().ambientLight();
+        double gamma = Minecraft.getInstance().options.gamma().get();
+        if (ambient != lightColoursAmbient || gamma != lightColoursGamma) {
+            lightColoursAmbient = ambient;
+            lightColoursGamma = gamma;
+            lightColoursVersion++;
+            for (int i = 0; i <= LIGHT_STEPS; i++) {
+                LightColour.of(15.0 * i / LIGHT_STEPS, ambient, gamma, LIGHT_COLOURS, i * 3);
+            }
+        }
+        return LIGHT_COLOURS;
     }
 
     /** True when the camera is in front of face {@code f}, on the side it looks out of: no one sees the other side. */

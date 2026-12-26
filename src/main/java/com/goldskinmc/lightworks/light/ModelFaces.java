@@ -72,7 +72,9 @@ final class ModelFaces {
             // Seeded as the renderer does for each list, so a random variant is the one drawn
             RANDOM.setSeed(seed);
             for (BakedQuad quad : model.getQuads(state, cull, RANDOM, data, null)) {
-                PaintFace face = face(quad, cull, offset, placed);
+                int tint = quad.isTinted() ? 0xFFFFFF & Minecraft.getInstance().getBlockColors()
+                        .getColor(state, level, pos, quad.getTintIndex()) : 0xFFFFFF;
+                PaintFace face = face(quad, cull, offset, tint, placed);
                 if (face != null) {
                     faces.add(face);
                 }
@@ -82,7 +84,7 @@ final class ModelFaces {
     }
 
     @Nullable
-    private static PaintFace face(BakedQuad quad, @Nullable Direction cull, Vec3 offset,
+    private static PaintFace face(BakedQuad quad, @Nullable Direction cull, Vec3 offset, int tint,
             it.unimi.dsi.fastutil.longs.LongOpenHashSet placed) {
         int[] v = quad.getVertices();
         if (v.length < INTS_PER_VERTEX * 4) {
@@ -138,7 +140,7 @@ final class ModelFaces {
             uvs[i * 2] = uv[from][0];
             uvs[i * 2 + 1] = uv[from][1];
         }
-        return new PaintFace(side, n[0], n[1], n[2], cornerPlaces, uvs, cull, !quad.isShade());
+        return new PaintFace(side, n[0], n[1], n[2], cornerPlaces, uvs, cull, !quad.isShade(), tint);
     }
 
     private static long mix(long x, long y, long z) {

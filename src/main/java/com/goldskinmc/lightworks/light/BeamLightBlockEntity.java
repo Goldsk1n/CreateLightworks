@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.registry.LightworksBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -12,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /** Remembers which block placed this beam light, so the light can tell when it has been abandoned. */
 public class BeamLightBlockEntity extends BlockEntity {
     private static final String OWNER_TAG = "Owner";
+    private static final int FIRST_CHECK_TICKS = 5;
     @Nullable
     private BlockPos owner;
 
@@ -40,6 +42,19 @@ public class BeamLightBlockEntity extends BlockEntity {
             return false;
         }
         return !(level.getBlockEntity(owner) instanceof BeamLightOwner light && light.ownsBeamLight(worldPosition));
+    }
+
+    /**
+     * Makes sure the light checks on its owner. Sable moves whatever is in a vehicle's space onto it, beam lights too, and
+     * without the block being told it was placed, so its first check was never set and the vehicle glowed for good.
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server && !server.getBlockTicks().hasScheduledTick(worldPosition,
+                getBlockState().getBlock())) {
+            server.scheduleTick(worldPosition, getBlockState().getBlock(), FIRST_CHECK_TICKS);
+        }
     }
 
     @Override

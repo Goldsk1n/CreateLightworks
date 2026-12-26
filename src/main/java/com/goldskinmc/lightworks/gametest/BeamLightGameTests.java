@@ -367,4 +367,17 @@ public final class BeamLightGameTests {
                 .thenIdle(10)
                 .thenSucceed();
     }
+
+    /** A beam light put down without being told so, as Sable moves one onto a vehicle, still finds its owner gone and goes. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void movedBeamLightGoes(GameTestHelper helper) {
+        BlockPos spot = new BlockPos(2, 2, 2);
+        BlockPos at = helper.absolutePos(spot);
+        helper.getLevel().captureBlockSnapshots = true;
+        helper.getLevel().getChunkAt(at).setBlockState(at, LightworksBlocks.BEAM_LIGHT.getDefaultState(), true);
+        helper.getLevel().captureBlockSnapshots = false;
+        helper.getLevel().capturedBlockSnapshots.clear();
+        helper.assertTrue(helper.getBlockState(spot).is(LightworksBlocks.BEAM_LIGHT.get()), "no beam light placed");
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(spot).isAir(), "the beam light is still there"));
+    }
 }

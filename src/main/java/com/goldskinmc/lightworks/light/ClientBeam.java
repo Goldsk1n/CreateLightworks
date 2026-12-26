@@ -110,6 +110,9 @@ public final class ClientBeam {
     private ProjectedTint vehicleTint;
     @Nullable
     private ProjectedTint vehicleSpot;
+    /** The light itself on that vehicle's blocks, which get no block light. */
+    @Nullable
+    private ProjectedTint vehicleLight;
     /** Where rays stopped on a Sable vehicle at the last trace, in its own coordinates, and one such world point. */
     private final List<Vec3> vehicleEnds = new ArrayList<>();
     @Nullable
@@ -800,7 +803,7 @@ public final class ClientBeam {
             spotLayer.spot(level, at.origin(), at.direction(), at.sideHint(), shape, lensHalf, ends, tintRgb < 0 ? WHITE_SPOT : tintRgb,
                     spotStrength, at.moving(), at.moving() && !DynamicLights.present(), glowCentre, glowRadius);
         }
-        paintVehicle(level, at, tintRgb, strength, glowCentre, glowRadius);
+        paintVehicle(level, at, tintRgb, strength, brightness / 15f, glowCentre, glowRadius);
         if (at.moving()) {
             int painted = spotLayer.faces() + (vehicleSpot == null ? 0 : vehicleSpot.faces());
             if (painted > 0) {
@@ -821,11 +824,12 @@ public final class ClientBeam {
     }
 
     /**
-     * The colour and spot on the Sable vehicle the beam lands on. A vehicle's blocks live in its plot, far from where it is
+     * The light, colour and spot on the Sable vehicle the beam lands on. A vehicle's blocks live in its plot, far from where it is
      * drawn, so its faces are found there, with the beam brought into its coordinates, and drawn where the vehicle is
      * each frame. The rays that stopped on the world paint the world as before.
      */
-    private void paintVehicle(Level level, BeamPose at, int tintRgb, float strength, Vec3 glowCentre, double glowRadius) {
+    private void paintVehicle(Level level, BeamPose at, int tintRgb, float strength, float brightness, Vec3 glowCentre,
+            double glowRadius) {
         BlockPos block = vehicleEnds.isEmpty() ? null : BlockPos.containing(vehicleEnds.get(0));
         Vec3 origin = block == null ? null : SableHost.intoVehicle(level, block, at.origin());
         Vec3 direction = block == null ? null : SableHost.intoVehicleDirection(level, block, at.direction());
@@ -855,6 +859,17 @@ public final class ClientBeam {
         vehicleSpot.spot(level, origin, direction, null, shape, lensHalf, vehicleEnds, tintRgb < 0 ? WHITE_SPOT : tintRgb, strength,
                 at.moving(), false, glow, glowRadius);
         vehicleSpot.skyAt(level, vehicleSky);
+        if (ProjectedTint.vehicleLight && brightness > 0 && glow != null) {
+            if (vehicleLight == null) {
+                vehicleLight = new ProjectedTint();
+            }
+            vehicleLight.onVehicle(block);
+            vehicleLight.light(level, origin, direction, shape, lensHalf, vehicleEnds, vehicleSpot, glow,
+                    glowRadius / GLOW_PER_LEVEL, brightness, strength / brightness, at.moving());
+            vehicleLight.skyAt(level, vehicleSky);
+        } else if (vehicleLight != null) {
+            vehicleLight.clear();
+        }
     }
 
     private void clearVehicleLayers() {
@@ -863,6 +878,9 @@ public final class ClientBeam {
         }
         if (vehicleSpot != null) {
             vehicleSpot.clear();
+        }
+        if (vehicleLight != null) {
+            vehicleLight.clear();
         }
     }
 
@@ -1114,6 +1132,7 @@ public final class ClientBeam {
         spotLayer = null;
         vehicleTint = null;
         vehicleSpot = null;
+        vehicleLight = null;
         lastSpot = null;
         tickSpot = null;
         length = 0;

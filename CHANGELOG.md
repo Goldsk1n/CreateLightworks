@@ -4,6 +4,10 @@
 
 - Fixed: with Entity Culling installed, the beam of another player's lit Flashlight or headlamp jumped back and forth
   while that player was out of view, behind you for one (GitHub issue 7).
+- Beams light Sable vehicles properly: the blocks a beam lands on show in their own colours, about as bright as placed
+  blocks do. Before, a dark vehicle stayed dark in the beam, nearly black with True Darkness (asked for on Discord).
+- Fixed: a Sable vehicle assembled while one of our beams lit it kept glowing after the light was gone. Vehicles already
+  stuck like that clear up on their own.
 
 ## 1.3.0 (2026-12-12)
 

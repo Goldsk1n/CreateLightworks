@@ -20,9 +20,10 @@ import org.jetbrains.annotations.Nullable;
  *                hides it; null for a face inside the block
  * @param litBothWays drawn alike from both sides, unshaded (a plant's, a crop's, a cobweb's): lit by a lamp on either
  *                side, as block light lights a plant whichever way it looks
+ * @param tint    the colour the game multiplies the face's texture by (grass, leaves), 0xRRGGBB
  */
 record PaintFace(Direction side, double nx, double ny, double nz, double[] corners, float @Nullable [] uvs,
-        @Nullable Direction cull, boolean litBothWays) {
+        @Nullable Direction cull, boolean litBothWays, int tint) {
     /** Added to u for faces lit both ways ({@code shaders/core/paint.fsh} reads it). */
     static final float THIN_U = 2;
 
@@ -41,7 +42,7 @@ record PaintFace(Direction side, double nx, double ny, double nz, double[] corne
             c[i * 3 + v.ordinal()] = uv[i][1];
         }
         boolean onEdge = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? face >= 1 : face <= 0;
-        return new PaintFace(side, side.getStepX(), side.getStepY(), side.getStepZ(), c, null, onEdge ? side : null, false);
+        return new PaintFace(side, side.getStepX(), side.getStepY(), side.getStepZ(), c, null, onEdge ? side : null, false, 0xFFFFFF);
     }
 
     static Direction.Axis firstAxis(Direction.Axis axis) {
