@@ -93,6 +93,15 @@ public final class CarriedBeam implements BeamSource {
     private DyeColor colour;
     private BeamPose lastPose;
     private boolean gone;
+    /**
+     * Another player's head and body turn at the end of this tick and of the one before, kept here rather than read from
+     * the player's own old values: Entity Culling ticks a player out of view without bringing those up to date, and the
+     * beam swung from the old turn to the new one within every tick (GitHub issue 7).
+     */
+    private float headYaw;
+    private float oldHeadYaw;
+    private float bodyYaw;
+    private float oldBodyYaw;
 
     CarriedBeam(Player player, LightType type, boolean worn) {
         this.player = player;
@@ -103,6 +112,10 @@ public final class CarriedBeam implements BeamSource {
         this.beam.followSpotEveryFrame();
         // Aimed from the hand at the crosshair: its sides end near where it lands, not on into the sky
         this.beam.endSidesNearLanding();
+        this.headYaw = player.yHeadRot;
+        this.oldHeadYaw = headYaw;
+        this.bodyYaw = player.yBodyRot;
+        this.oldBodyYaw = bodyYaw;
         this.lastPose = pose(1);
     }
 
@@ -116,6 +129,12 @@ public final class CarriedBeam implements BeamSource {
             this.hand = hand;
         }
         this.colour = colour;
+        if (!Minecraft.getInstance().isPaused()) {
+            oldHeadYaw = headYaw;
+            headYaw = player.yHeadRot;
+            oldBodyYaw = bodyYaw;
+            bodyYaw = player.yBodyRot;
+        }
         lastPose = pose(1);
         beam.setOwn(player == Minecraft.getInstance().player);
         beam.update(player.level(), lastPose, lastPose, 15, colour == null ? -1 : rgb());
@@ -136,8 +155,11 @@ public final class CarriedBeam implements BeamSource {
     private BeamPose pose(float partialTick) {
         Level level = player.level();
         Vec3 eye = player.getEyePosition(partialTick);
-        Vec3 look = player.getViewVector(partialTick);
-        double yaw = Math.toRadians(player.getViewYRot(partialTick));
+        // The local player's view follows the mouse every frame; anyone else's is taken between two ticks
+        float viewYaw = player == Minecraft.getInstance().player ? player.getViewYRot(partialTick)
+                : Mth.rotLerp(partialTick, oldHeadYaw, headYaw);
+        Vec3 look = player.calculateViewVector(player.getViewXRot(partialTick), viewYaw);
+        double yaw = Math.toRadians(viewYaw);
         // The player's right, level whatever the pitch: (-cos yaw, 0, -sin yaw) faces west when looking south
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 up = right.cross(look).normalize();
@@ -192,7 +214,7 @@ public final class CarriedBeam implements BeamSource {
      * along the arm.
      */
     private Vec3 modelHand(Vec3 eye, Vec3 look, Vec3 viewRight, double sign, float partialTick) {
-        double body = Math.toRadians(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot));
+        double body = Math.toRadians(Mth.rotLerp(partialTick, oldBodyYaw, bodyYaw));
         Vec3 forward = new Vec3(-Math.sin(body), 0, Math.cos(body));
         Vec3 right = new Vec3(-Math.cos(body), 0, -Math.sin(body));
         Vec3 shoulder = eye.add(right.scale(sign * SHOULDER_OUT)).add(0, -SHOULDER_BELOW_EYE, 0);

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: with Entity Culling installed, the beam of another player's lit Flashlight or headlamp jumped back and forth
+  while that player was out of view, behind you for one (GitHub issue 7).
+
 ## 1.3.0 (2026-12-12)
 
 - Focusing Lens (asked for on Discord): fitted to a Searchlight, Floodlight, Headlight or Rotating Beacon with a
