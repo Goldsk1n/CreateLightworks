@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2026-12-27)
 
 - Fixed: with Entity Culling installed, the beam of another player's lit Flashlight or headlamp jumped back and forth
   while that player was out of view, behind you for one (GitHub issue 7).
