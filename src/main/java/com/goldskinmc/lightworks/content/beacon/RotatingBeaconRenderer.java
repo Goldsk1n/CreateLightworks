@@ -4,6 +4,7 @@ import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.debug.Timer;
 import com.goldskinmc.lightworks.content.Housing;
+import com.goldskinmc.lightworks.host.SableHost;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
 import com.goldskinmc.lightworks.render.ViewFrustum;
@@ -134,7 +135,9 @@ public class RotatingBeaconRenderer implements BlockEntityRenderer<RotatingBeaco
     @Override
     public AABB getRenderBoundingBox(RotatingBeaconBlockEntity beacon) {
         Vec3 centre = Vec3.atCenterOf(beacon.getBlockPos());
-        return new AABB(centre, centre).inflate(BeamTrace.range(beacon.beams()[0].beam().shape()));
+        // In the vehicle's own blocks on a resized one
+        return new AABB(centre, centre).inflate(BeamTrace.range(beacon.beams()[0].beam().shape())
+                / SableHost.scale(beacon.getLevel(), beacon.getBlockPos()));
     }
 
     /** Minecraft and Sodium skip the renderer, beams and all, farther off: client config {@code beamViewDistance}. */

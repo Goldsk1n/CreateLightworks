@@ -4,6 +4,7 @@ import com.goldskinmc.lightworks.LightworksClientConfig;
 import com.goldskinmc.lightworks.content.Housing;
 import com.goldskinmc.lightworks.content.LightType;
 import com.goldskinmc.lightworks.debug.Timer;
+import com.goldskinmc.lightworks.host.SableHost;
 import com.goldskinmc.lightworks.light.BeamTrace;
 import com.goldskinmc.lightworks.light.BeamVisual;
 import com.goldskinmc.lightworks.render.ViewFrustum;
@@ -175,7 +176,8 @@ public class DirectionalLightRenderer implements BlockEntityRenderer<Directional
     /** The beam reaches far outside the block; keep drawing it while any of it is on screen. */
     @Override
     public AABB getRenderBoundingBox(DirectionalLightBlockEntity light) {
-        double range = BeamTrace.range(light.beam().shape());
+        // In the vehicle's own blocks on a resized one
+        double range = BeamTrace.range(light.beam().shape()) / SableHost.scale(light.getLevel(), light.getBlockPos());
         Vec3 centre = Vec3.atCenterOf(light.getBlockPos());
         if (light.head() != null) {
             // A head can turn the beam anywhere in front of it

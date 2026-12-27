@@ -184,6 +184,10 @@ public final class ProjectedTint {
     private static final double SPILL_SEEN_FROM = 2.5;
     /** How far a moving beam's spilled light reaches on a vehicle at most, in blocks: its faces are found every few ticks. */
     private static final double MAX_SPILL_MOVING = 9;
+    /** On a shrunken vehicle the light round the spot covers more of its small blocks, up to this many of them out. */
+    private static final double MAX_VEHICLE_RADIUS = 24;
+    /** Rays to a face start at most this far from it: farther, in a shrunken vehicle's blocks, lie other vehicles' plots. */
+    private static final double MAX_SIGHT = 64;
     /** Off ({@code -Dlightworks.noVehicleLight=true}), vehicles get only colour and spot, as before Dec 26, for comparisons. */
     public static volatile boolean vehicleLight = !Boolean.getBoolean("lightworks.noVehicleLight");
     /** The largest share of a spot's light a face takes by the way it faces ({@link #wallShare}): kept colours stay under 1. */
@@ -294,6 +298,8 @@ public final class ProjectedTint {
     /** A block of the Sable vehicle these faces lie on, in its plot; null for faces in the world. */
     @Nullable
     private BlockPos vehicle;
+    /** How many of the vehicle's blocks are as long as a block of the world; 1 but on a vehicle another mod resized. */
+    private double unit = 1;
     /** This frame: from the faces' own coordinates to the camera's, and the camera in the faces' own coordinates. */
     private final Matrix4f framePose = new Matrix4f();
     private Vec3 frameCamera = Vec3.ZERO;
@@ -383,7 +389,7 @@ public final class ProjectedTint {
         Source beam = beamSource(origin, axis, sideHint, shape, lensHalf + searchMargin(), moving);
         sources.add(beam);
         if (glowRadius > 0.5) {
-            double radius = Math.min(MAX_RADIUS, glowRadius);
+            double radius = inUnits(Math.min(MAX_RADIUS, glowRadius));
             regions.add(new Region(glowCentre, radius));
             sources.add(new Source(glowCentre, glowFalloff(glowCentre, radius, GLOW_WEIGHT), NOT_SHARED));
         }
@@ -485,8 +491,8 @@ public final class ProjectedTint {
         LongOpenHashSet lit = spot.litBlocks != null ? spot.litBlocks : litBlocks(level, ends, beam, maxFaces, true);
         // Seen from a little nearer the lamp: from the landing itself, whatever stands out from the wall showed it no face
         Vec3 back = origin.subtract(landing);
-        Vec3 from = landing.add(back.normalize().scale(Math.min(SPILL_SEEN_FROM, back.length() / 2)));
-        double radius = Math.min(moving ? MAX_SPILL_MOVING : MAX_RADIUS, spill);
+        Vec3 from = landing.add(back.normalize().scale(Math.min(SPILL_SEEN_FROM * unit, back.length() / 2)));
+        double radius = inUnits(Math.min(moving ? MAX_SPILL_MOVING : MAX_RADIUS, spill));
         boolean fits = false;
         // Too much of a big vehicle within reach: the light round the square draws in, and the square itself keeps its light
         for (int tries = 0; tries < 3 && radius > 1 && !fits; tries++, radius *= 0.6) {
@@ -755,9 +761,17 @@ public final class ProjectedTint {
     /**
      * The faces found next lie on the Sable vehicle holding {@code plotBlock}, found in its own coordinates and drawn
      * where the vehicle is each frame; null for the world.
+     *
+     * @param unit how many of its blocks are as long as a block of the world: the beam handed over next is measured in them
      */
-    public void onVehicle(@Nullable BlockPos plotBlock) {
+    public void onVehicle(@Nullable BlockPos plotBlock, double unit) {
         vehicle = plotBlock == null ? null : plotBlock.immutable();
+        this.unit = vehicle == null ? 1 : unit;
+    }
+
+    /** A radius in blocks of the world, in the blocks the faces are looked for in. */
+    private double inUnits(double radius) {
+        return unit == 1 ? radius : Math.min(MAX_VEHICLE_RADIUS, radius * unit);
     }
 
     /** Daylight at a world point, for faces on a vehicle: its plot has a sky of its own. */
@@ -893,7 +907,7 @@ public final class ProjectedTint {
             int reach = (int) Math.ceil(region.radius());
             BlockPos middle = BlockPos.containing(region.centre());
             double limit = (region.radius() + 1) * (region.radius() + 1);
-            if (lights) {
+            if (lights || unit != 1) {
                 // A vehicle leaves most of this space empty: only sections with blocks in them are looked through
                 if (!projectSections(level, middle, reach, region.centre(), limit, seen, sources, neighbour, lighting, maxFaces)) {
                     return false;
@@ -1102,6 +1116,9 @@ public final class ProjectedTint {
     /** True when nothing stands between the light and the face. */
     private static boolean sees(Level level, Vec3 source, Vec3 faceCentre, Vec3 normal, BlockPos pos) {
         Vec3 target = faceCentre.add(normal.scale(0.05));
+        if (source.distanceToSqr(target) > MAX_SIGHT * MAX_SIGHT) {
+            source = target.add(source.subtract(target).normalize().scale(MAX_SIGHT));
+        }
         BlockHitResult hit = level.clip(new ClipContext(source, target, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, CollisionContext.empty()));
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);

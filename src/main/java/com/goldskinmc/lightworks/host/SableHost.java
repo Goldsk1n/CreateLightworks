@@ -82,6 +82,20 @@ public final class SableHost {
     }
 
     /**
+     * How many times its normal size the vehicle holding {@code plotBlock} is, 1 for a block on none. Sable's own vehicles
+     * are always 1; Create: Pocket Sized makes them from 1/32 to 8 times. One of its blocks is this long in the world.
+     */
+    public static double scale(@Nullable Level level, BlockPos plotBlock) {
+        SubLevelAccess vehicle = level == null ? null : SableCompanion.INSTANCE.getContaining(level, plotBlock);
+        return vehicle == null ? 1 : scale(vehicle.logicalPose());
+    }
+
+    private static double scale(Pose3dc pose) {
+        double scale = pose.scale().x();
+        return scale > 1e-3 && Math.abs(scale - 1) > 1e-4 ? scale : 1;
+    }
+
+    /**
      * The matrix taking the plot coordinates of the vehicle holding {@code plotBlock} to the world, as it is drawn this
      * frame; null when that block is on no vehicle any more. Client only.
      */
@@ -97,6 +111,7 @@ public final class SableHost {
     }
 
     private static BeamPose transform(Pose3dc pose, Vec3 origin, Vec3 direction) {
-        return new BeamPose(pose.transformPosition(origin), pose.transformNormal(direction).normalize(), true);
+        return new BeamPose(pose.transformPosition(origin), pose.transformNormal(direction).normalize(), true,
+                null, scale(pose));
     }
 }

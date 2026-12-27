@@ -8,6 +8,9 @@
   blocks do. Before, a dark vehicle stayed dark in the beam, nearly black with True Darkness (asked for on Discord).
 - Fixed: a Sable vehicle assembled while one of our beams lit it kept glowing after the light was gone. Vehicles already
   stuck like that clear up on their own.
+- Fixed: beams on vehicles resized with Create: Pocket Sized (reported on Discord). On a shrunken vehicle they stopped
+  short, on an enlarged one they went through walls, and a beam landing on a shrunken vehicle left it dark. With a
+  shader pack, lights on enlarged vehicles were nearly black. Lights reach as far as ever at any size.
 
 ## 1.3.0 (2026-12-12)
 

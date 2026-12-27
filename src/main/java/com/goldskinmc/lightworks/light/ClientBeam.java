@@ -98,7 +98,9 @@ public final class ClientBeam {
 
     private ConeFalloff shape;
     /** Half the lens's width, in blocks: the square the beam starts as, flush on the glass. */
-    private final float lensHalf;
+    private final float ownLensHalf;
+    /** The same at the size its vehicle gives it ({@link BeamPose#scale}). */
+    private float lensHalf;
     @Nullable
     private DynamicSpot spot;
     @Nullable
@@ -243,6 +245,7 @@ public final class ClientBeam {
 
     public ClientBeam(ConeFalloff shape, float lensHalf) {
         this.shape = shape;
+        this.ownLensHalf = lensHalf;
         this.lensHalf = lensHalf;
     }
 
@@ -428,6 +431,7 @@ public final class ClientBeam {
         BeamPose at = beam.moving() ? drawn : beam;
         moving = at.moving();
         sideHint = at.sideHint();
+        lensHalf = (float) (ownLensHalf * at.scale());
         double range = BeamTrace.range(shape);
         BeamTrace.Hit hit = BeamTrace.trace(level, at.origin(), at.direction(),
                 ClientBeams.isRealWorld(level) ? range : Math.min(range, PREVIEW_RANGE));
@@ -838,6 +842,18 @@ public final class ClientBeam {
             return;
         }
         Vec3 glow = SableHost.intoVehicle(level, block, glowCentre);
+        // Its blocks are smaller or larger than the world's when another mod resized it: the same beam in its own blocks
+        double unit = 1 / SableHost.scale(level, block);
+        ConeFalloff shape = this.shape;
+        if (unit != 1) {
+            if (vehicleShape == null || vehicleShapeOf != shape || vehicleUnit != unit) {
+                vehicleShape = shape.stretched(unit);
+                vehicleShapeOf = shape;
+                vehicleUnit = unit;
+            }
+            shape = vehicleShape;
+        }
+        double lensHalf = this.lensHalf * unit;
         ProjectedTint.newBeam();
         if (tintRgb < 0) {
             if (vehicleTint != null) {
@@ -847,7 +863,7 @@ public final class ClientBeam {
             if (vehicleTint == null) {
                 vehicleTint = new ProjectedTint();
             }
-            vehicleTint.onVehicle(block);
+            vehicleTint.onVehicle(block, unit);
             vehicleTint.beam(level, origin, direction, null, shape, lensHalf, vehicleEnds, glow, glowRadius, tintRgb, strength,
                     at.moving());
             vehicleTint.skyAt(level, vehicleSky);
@@ -855,7 +871,7 @@ public final class ClientBeam {
         if (vehicleSpot == null) {
             vehicleSpot = new ProjectedTint();
         }
-        vehicleSpot.onVehicle(block);
+        vehicleSpot.onVehicle(block, unit);
         vehicleSpot.spot(level, origin, direction, null, shape, lensHalf, vehicleEnds, tintRgb < 0 ? WHITE_SPOT : tintRgb, strength,
                 at.moving(), false, glow, glowRadius);
         vehicleSpot.skyAt(level, vehicleSky);
@@ -863,7 +879,7 @@ public final class ClientBeam {
             if (vehicleLight == null) {
                 vehicleLight = new ProjectedTint();
             }
-            vehicleLight.onVehicle(block);
+            vehicleLight.onVehicle(block, unit);
             vehicleLight.light(level, origin, direction, shape, lensHalf, vehicleEnds, vehicleSpot, glow,
                     glowRadius / GLOW_PER_LEVEL, brightness, strength / brightness, at.moving());
             vehicleLight.skyAt(level, vehicleSky);
@@ -871,6 +887,13 @@ public final class ClientBeam {
             vehicleLight.clear();
         }
     }
+
+    /** {@link #shape} in the blocks of the resized vehicle it lands on, for which shape and at how many blocks a world block. */
+    @Nullable
+    private ConeFalloff vehicleShape;
+    @Nullable
+    private ConeFalloff vehicleShapeOf;
+    private double vehicleUnit;
 
     private void clearVehicleLayers() {
         if (vehicleTint != null) {

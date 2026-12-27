@@ -31,6 +31,8 @@ public final class ConeFalloff {
     private final double spill;
     /** Tangent of the visible half-angle, the core plus half the soft edge: how fast the square beam widens. */
     private final double visibleSpread;
+    /** {@link #BEAM_FADE_MIN} in this cone's unit of length, which is not a block on a resized vehicle ({@link #stretched}). */
+    private final double fadeMin;
 
     /**
      * @param coreDegrees angle between the beam axis and the edge of the fully lit core
@@ -40,11 +42,11 @@ public final class ConeFalloff {
      * @param intensity   light level on the axis within {@code fullRange}, 0 to 15
      */
     public ConeFalloff(double coreDegrees, double edgeDegrees, double fullRange, double range, double intensity) {
-        this(coreDegrees, edgeDegrees, fullRange, range, intensity, intensity);
+        this(coreDegrees, edgeDegrees, fullRange, range, intensity, intensity, BEAM_FADE_MIN);
     }
 
     private ConeFalloff(double coreDegrees, double edgeDegrees, double fullRange, double range, double intensity,
-            double spill) {
+            double spill, double fadeMin) {
         if (coreDegrees < 0 || edgeDegrees < 0 || coreDegrees + edgeDegrees >= 90) {
             throw new IllegalArgumentException("Cone angles must be non-negative and total under 90 degrees");
         }
@@ -62,6 +64,7 @@ public final class ConeFalloff {
         this.range = range;
         this.intensity = intensity;
         this.spill = Math.min(spill, intensity);
+        this.fadeMin = fadeMin;
         this.visibleSpread = Math.tan(Math.toRadians(coreDegrees + edgeDegrees / 2));
     }
 
@@ -114,7 +117,16 @@ public final class ConeFalloff {
         // Only narrower than the light's own cone spills less, down by NARROWEST_SPILL_DROP at the narrowest
         double narrowing = scale >= 1 ? 0 : Math.min(1, (1 - scale) / (1 - Focus.NARROWEST));
         return new ConeFalloff(coreDegrees * scale, edgeDegrees * scale, fullRange * reach, range * reach, intensity,
-                spill - NARROWEST_SPILL_DROP * narrowing);
+                spill - NARROWEST_SPILL_DROP * narrowing, fadeMin);
+    }
+
+    /**
+     * This cone with every length {@code factor} times as long, its angles and light unchanged: the same beam measured in
+     * the blocks of a vehicle {@code 1 / factor} times the normal size.
+     */
+    public ConeFalloff stretched(double factor) {
+        return factor == 1 ? this : new ConeFalloff(coreDegrees, edgeDegrees, fullRange * factor, range * factor,
+                intensity, spill, fadeMin * factor);
     }
 
     /**
@@ -127,7 +139,8 @@ public final class ConeFalloff {
             return this;
         }
         double fade = Math.min(range - fullRange, max * CAP_FADE_SHARE);
-        return new ConeFalloff(coreDegrees, edgeDegrees, Math.min(fullRange, max - fade), max, intensity, spill);
+        return new ConeFalloff(coreDegrees, edgeDegrees, Math.min(fullRange, max - fade), max, intensity, spill,
+                fadeMin);
     }
 
     /**
@@ -191,7 +204,7 @@ public final class ConeFalloff {
         }
         double across = Math.max(Math.abs(dx * ux + dy * uy + dz * uz), Math.abs(dx * vx + dy * vy + dz * vz));
         double half = lensHalf + along * visibleSpread;
-        double fade = Math.min(half, Math.max(half * BEAM_FADE_SHARE, BEAM_FADE_MIN));
+        double fade = Math.min(half, Math.max(half * BEAM_FADE_SHARE, fadeMin));
         double t = (half - across) / fade;
         if (t <= 0) {
             return 0;

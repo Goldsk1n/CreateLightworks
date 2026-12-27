@@ -112,7 +112,8 @@ public final class PartRenderer {
                 float k = 1;
                 if (shade && quad.isShade()) {
                     pose.normal().transform(normal.set(quad.getDirection().step()));
-                    k = shade(normal);
+                    // A resized vehicle's pose (Create: Pocket Sized) stretches it, and three times the size came out black
+                    k = shade(normal.normalize());
                 }
                 out.putBulkData(pose, quad, red * k, green * k, blue * k, 1f, light, OverlayTexture.NO_OVERLAY);
             }

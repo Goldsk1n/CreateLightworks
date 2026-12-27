@@ -130,4 +130,20 @@ class ConeFalloffTest {
         // Cut short by the world's longest beam, it spills as little
         assertEquals(10, own.focused(Focus.NARROWEST).capped(32).spill(), 1e-9);
     }
+
+    /** On a vehicle a quarter the size, a block of the world is four of its blocks: the same place gets the same light. */
+    @Test
+    void stretchedConeLightsTheSamePlaces() {
+        ConeFalloff own = new ConeFalloff(18, 12, 12, 20, 15);
+        for (double factor : new double[] {4, 1 / 3.0}) {
+            ConeFalloff there = own.stretched(factor);
+            for (double along = 0.5; along < 21; along += 0.7) {
+                for (double across = 0; across < 12; across += 0.3) {
+                    assertEquals(own.lightInBeam(across, 0, along, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0.2),
+                            there.lightInBeam(across * factor, 0, along * factor, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0.2 * factor),
+                            1e-6);
+                }
+            }
+        }
+    }
 }

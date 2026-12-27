@@ -147,7 +147,8 @@ public final class BeamSensors {
             // k = 0 is where it points now, then back along the arc towards where it pointed a tick ago
             double back = k / (double) steps;
             Vec3 direction = k == 0 ? axis : axis.scale(1 - back).add(from.scale(back)).normalize();
-            shineAlong(level, beam.origin(), direction, beam.sideHint(), shape, lensHalf, brightness, colour);
+            shineAlong(level, beam.origin(), direction, beam.sideHint(), shape, lensHalf * beam.scale(), brightness,
+                    colour);
         }
     }
 

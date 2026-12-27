@@ -213,6 +213,16 @@ public final class BeamVisual {
         if (!beam.preview() && !Shaders.inUse() && buffers == Minecraft.getInstance().renderBuffers().bufferSource()) {
             buffers = HELD;
         }
+        // A resized Sable vehicle's pose (Create: Pocket Sized) scales what is drawn in it, but the beam was traced in the
+        // world's blocks: drawn in the pose as it came, a light a quarter the size had a beam a quarter as long, and one
+        // three times the size shone through the wall. A Ponder scene's beam is traced in the scene it is drawn in
+        float scale = beam.preview() ? 1 : scale(poseStack.last().pose());
+        if (scale != 1) {
+            Matrix4f unscaled = new Matrix4f(poseStack.last().pose()).scale(1 / scale);
+            poseStack = new PoseStack();
+            poseStack.last().pose().set(unscaled);
+            lens = new Vector3f(lens).mul(scale);
+        }
         if (ClientSafety.works(ClientSafety.BEAMS)) {
             try {
                 nearFadeEnd = beam.shortSides() && !beam.own() ? OTHERS_NEAR_FADE_END : NEAR_FADE_END;
@@ -225,6 +235,12 @@ public final class BeamVisual {
                 oneWinding = false;
             }
         }
+    }
+
+    /** How many times larger than the world {@code pose} draws; exactly 1 unless it plainly is not. */
+    private static float scale(Matrix4f pose) {
+        float scale = (float) Math.sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01() + pose.m02() * pose.m02());
+        return scale > 1e-3f && Math.abs(scale - 1) > 1e-3f ? scale : 1;
     }
 
     private static void draw(PoseStack poseStack, MultiBufferSource buffers, Vector3f lens, Vector3f axis,

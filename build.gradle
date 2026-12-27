@@ -298,6 +298,12 @@ dependencies {
                 'radars'               : ["maven.modrinth:create-radars:${radars_version}",
                                           "maven.modrinth:create-big-cannons:${big_cannons_version}",
                                           "maven.modrinth:rpl:${rpl_version}"],
+                // Create: Pocket Sized with its library Pym: Sable vehicles scaled from 1/32 to 8 times (asked on Discord)
+                // It needs Pehkui and Aeronautics 1.3.3+: pass -Pdev_libs=none when ./libs holds an older Aeronautics
+                'pocket-sized'         : ["maven.modrinth:pym:${pym_version}",
+                                          "maven.modrinth:create-pocket-sized:${pocket_sized_version}",
+                                          "maven.modrinth:pehkui:${pehkui_version}",
+                                          "maven.modrinth:create-aeronautics:${pocket_sized_aeronautics_version}"],
                 // Bridges that make light-giving blocks on contraptions and Sable vehicles glow dynamically
                 'sable-dynamic-lights' : ["maven.modrinth:sable-dynamic-lights:${sable_dynamic_lights_version}"],
                 'create-sable-dynamic-lights': ["maven.modrinth:create-sable-dynamic-lights:${create_sable_dynamic_lights_version}",
